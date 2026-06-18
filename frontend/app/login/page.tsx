@@ -8,7 +8,7 @@ import { motion } from 'framer-motion';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { allUsers, login, loginByEmail, isInitialized, initialize } = useAuthStore();
+  const { allUsers, login, loginByEmail, isInitialized, initialize, isSandboxMode, setSandboxMode } = useAuthStore();
   const [email, setEmail] = useState('');
   const [selectedRole, setSelectedRole] = useState<'junior' | 'senior' | 'principal'>('junior');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -122,6 +122,27 @@ export default function LoginPage() {
         <div className="w-full bg-white rounded-3xl border border-slate-200 p-8 shadow-sm relative">
           <div className="absolute inset-2 border border-slate-100 rounded-2xl pointer-events-none opacity-40" />
 
+          {/* Sandbox Toggle */}
+          <div className="flex items-center justify-between p-3.5 bg-slate-50 border border-slate-200 rounded-2xl relative z-10 text-xs mb-5">
+            <div className="flex flex-col">
+              <span className="font-bold text-slate-800">Use Virtual Sandbox Mode</span>
+              <span className="text-[10px] text-slate-400">Runs locally in browser (offline-ready)</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSandboxMode(!isSandboxMode)}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
+                isSandboxMode ? 'bg-blue-600' : 'bg-slate-200'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  isSandboxMode ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
           {/* Form */}
           <form onSubmit={handleEmailSubmit} className="space-y-5 relative z-10">
             <div>
@@ -192,7 +213,7 @@ export default function LoginPage() {
               SANDBOX PERSONAS (QUICK ACCESS)
             </h3>
 
-            {!isInitialized ? (
+            {!isInitialized && !isSandboxMode ? (
               <div className="flex flex-col items-center justify-center py-4 gap-2">
                 <Loader2 size={20} className="animate-spin text-blue-600" />
                 <span className="text-[10px] font-semibold font-mono text-slate-400">INITIALIZING DATABASE...</span>

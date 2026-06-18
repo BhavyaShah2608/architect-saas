@@ -108,6 +108,9 @@ const API_URL = getApiUrl();
 
 
 const fetchJSON = async (url: string, options?: RequestInit) => {
+  if (typeof window !== 'undefined' && useAuthStore.getState().isSandboxMode) {
+    return null;
+  }
   const res = await fetch(url, options);
   if (!res.ok) {
     throw new Error(`API error ${res.status} on ${url}`);
@@ -122,6 +125,210 @@ const generateUUID = () => {
     const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
     return v.toString(16);
   });
+};
+
+const getInitialSandboxState = () => {
+  const projects: Project[] = [
+    {
+      id: '11111111-1111-1111-1111-111111111111',
+      name: 'The Helix Cultural Center',
+      description: 'A 50,000 sq ft performing arts center featuring a parametric spiral facade, an 800-seat main auditorium, and sustainable rooftop gardens. Targeting LEED Gold certification.',
+      status: 'ongoing',
+      created_by: '00000000-0000-0000-0000-000000000001',
+      created_at: new Date('2026-02-10').toISOString(),
+      updated_at: new Date('2026-02-10').toISOString(),
+    },
+    {
+      id: '22222222-2222-2222-2222-222222222222',
+      name: 'Zenith Mixed-Use Towers',
+      description: 'Twin 30-story residential and commercial towers featuring sky-bridges, passive cooling architectural louvers, and integrated transit connection.',
+      status: 'ongoing',
+      created_by: '00000000-0000-0000-0000-000000000001',
+      created_at: new Date('2026-03-01').toISOString(),
+      updated_at: new Date('2026-03-01').toISOString(),
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333333',
+      name: 'Apex Waterfront Villa',
+      description: 'Luxury net-zero residential project built over a cliff edge. Features cantilevered concrete slabs, smart home energy grids, and custom water harvesting.',
+      status: 'upcoming',
+      created_by: '00000000-0000-0000-0000-000000000001',
+      created_at: new Date('2026-05-15').toISOString(),
+      updated_at: new Date('2026-05-15').toISOString(),
+    }
+  ];
+
+  const teams: Team[] = projects.map(p => ({
+    id: `team-${p.id}`,
+    name: `${p.name} Team`,
+    project_id: p.id,
+    created_at: p.created_at
+  }));
+
+  const teamMembers: TeamMember[] = [
+    // Helix
+    {
+      id: 'tm-helix-1',
+      team_id: 'team-11111111-1111-1111-1111-111111111111',
+      user_id: '00000000-0000-0000-0000-000000000001',
+      role: 'principal',
+      created_at: new Date('2026-02-10').toISOString(),
+    },
+    {
+      id: 'tm-helix-2',
+      team_id: 'team-11111111-1111-1111-1111-111111111111',
+      user_id: '00000000-0000-0000-0000-000000000002',
+      role: 'senior',
+      created_at: new Date('2026-02-10').toISOString(),
+    },
+    {
+      id: 'tm-helix-3',
+      team_id: 'team-11111111-1111-1111-1111-111111111111',
+      user_id: '00000000-0000-0000-0000-000000000004',
+      role: 'junior',
+      created_at: new Date('2026-02-10').toISOString(),
+    },
+    {
+      id: 'tm-helix-4',
+      team_id: 'team-11111111-1111-1111-1111-111111111111',
+      user_id: '00000000-0000-0000-0000-000000000005',
+      role: 'junior',
+      created_at: new Date('2026-02-10').toISOString(),
+    },
+    // Zenith
+    {
+      id: 'tm-zenith-1',
+      team_id: 'team-22222222-2222-2222-2222-222222222222',
+      user_id: '00000000-0000-0000-0000-000000000001',
+      role: 'principal',
+      created_at: new Date('2026-03-01').toISOString(),
+    },
+    {
+      id: 'tm-zenith-2',
+      team_id: 'team-22222222-2222-2222-2222-222222222222',
+      user_id: '00000000-0000-0000-0000-000000000003',
+      role: 'senior',
+      created_at: new Date('2026-03-01').toISOString(),
+    },
+    {
+      id: 'tm-zenith-3',
+      team_id: 'team-22222222-2222-2222-2222-222222222222',
+      user_id: '00000000-0000-0000-0000-000000000004',
+      role: 'junior',
+      created_at: new Date('2026-03-01').toISOString(),
+    }
+  ];
+
+  const tasks: Task[] = [
+    {
+      id: '99999999-9999-9999-9999-999999999001',
+      project_id: '11111111-1111-1111-1111-111111111111',
+      assigned_junior_id: '00000000-0000-0000-0000-000000000004',
+      assigned_senior_id: '00000000-0000-0000-0000-000000000002',
+      title: 'Model parametric facade spiral subdivisions',
+      description: 'Generate the subdivisions of the outer glass spiral facade structure. Ensure panels match manufacturing dimensions and check structural loading joints.',
+      status: 'in_progress',
+      due_date: '2026-06-15',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    },
+    {
+      id: '99999999-9999-9999-9999-999999999002',
+      project_id: '11111111-1111-1111-1111-111111111111',
+      assigned_junior_id: '00000000-0000-0000-0000-000000000004',
+      assigned_senior_id: '00000000-0000-0000-0000-000000000002',
+      title: 'Prepare final fire exit calculations report',
+      description: 'Calculate egress timings for the auditorium lobby under peak occupancy. Report exit width ratios in accordance with municipal code Part 4.',
+      status: 'pending',
+      due_date: '2026-06-25',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    },
+    {
+      id: '99999999-9999-9999-9999-999999999003',
+      project_id: '22222222-2222-2222-2222-222222222222',
+      assigned_junior_id: '00000000-0000-0000-0000-000000000004',
+      assigned_senior_id: '00000000-0000-0000-0000-000000000003',
+      title: 'Model sky-bridge support strut links',
+      description: 'Detail the high-tensile steel connection nodes at Level 15 skybridge interface. Requires FEA stress plots.',
+      status: 'in_progress',
+      due_date: '2026-06-12',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    }
+  ];
+
+  const documents: Document[] = [
+    {
+      id: 'dddddddd-dddd-dddd-dddd-dddddddddd01',
+      project_id: '11111111-1111-1111-1111-111111111111',
+      name: 'Helix Auditorium Floor Plan.dwg',
+      description: 'Initial upload of structural layout and seating lines.',
+      status: 'pending_review',
+      uploaded_by: '00000000-0000-0000-0000-000000000004',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      current_version_id: 'vvvvvvvv-vvvv-vvvv-vvvv-vvvvvvvvvv01'
+    },
+    {
+      id: 'dddddddd-dddd-dddd-dddd-dddddddddd02',
+      project_id: '11111111-1111-1111-1111-111111111111',
+      name: 'Helix Facade Detail Scheme.pdf',
+      description: 'Initial design facade framing details approved by client.',
+      status: 'pending_review',
+      uploaded_by: '00000000-0000-0000-0000-000000000002',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      current_version_id: 'vvvvvvvv-vvvv-vvvv-vvvv-vvvvvvvvvv02'
+    }
+  ];
+
+  const documentVersions: DocumentVersion[] = [
+    {
+      id: 'vvvvvvvv-vvvv-vvvv-vvvv-vvvvvvvvvv01',
+      document_id: 'dddddddd-dddd-dddd-dddd-dddddddddd01',
+      version_number: 'v1.0.0',
+      file_url: '/drawings/helix_auditorium_v1.jpg',
+      file_size: 14205800,
+      changelog: 'Initial upload of structural layout and seating lines.',
+      uploaded_by: '00000000-0000-0000-0000-000000000004',
+      created_at: new Date().toISOString(),
+      status: 'pending'
+    },
+    {
+      id: 'vvvvvvvv-vvvv-vvvv-vvvv-vvvvvvvvvv02',
+      document_id: 'dddddddd-dddd-dddd-dddd-dddddddddd02',
+      version_number: 'v1.0.0',
+      file_url: '/drawings/helix_facade_v1.jpg',
+      file_size: 8900400,
+      changelog: 'Initial design facade framing details approved by client.',
+      uploaded_by: '00000000-0000-0000-0000-000000000002',
+      created_at: new Date().toISOString(),
+      status: 'pending'
+    }
+  ];
+
+  const documentReviews: DocumentReview[] = [];
+  const documentApprovals: DocumentApproval[] = [];
+  const approvalTaskTags: ApprovalTaskTag[] = [];
+  const notifications: Notification[] = [];
+  const auditLogs: AuditLog[] = [];
+  const activityLogs: ActivityLog[] = [];
+
+  return {
+    projects,
+    teams,
+    teamMembers,
+    tasks,
+    documents,
+    documentVersions,
+    documentReviews,
+    documentApprovals,
+    approvalTaskTags,
+    notifications,
+    auditLogs,
+    activityLogs
+  };
 };
 
 // Data mappers between Postgres schemas and state store types
@@ -261,6 +468,30 @@ export const useDBStore = create<DBState>((set, get) => ({
 
   initializeDB: async () => {
     if (get().isInitialized) return;
+
+    if (typeof window !== 'undefined' && useAuthStore.getState().isSandboxMode) {
+      const stored = localStorage.getItem('erp_db_state');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          set({
+            ...parsed,
+            isInitialized: true
+          });
+          return;
+        } catch (e) {
+          console.error("Failed to parse sandbox state, reseeding:", e);
+        }
+      }
+      // Seed initial data
+      const seed = getInitialSandboxState();
+      set({
+        ...seed,
+        isInitialized: true
+      });
+      localStorage.setItem('erp_db_state', JSON.stringify(seed));
+      return;
+    }
 
     try {
       // Parallel fetches from REST API
@@ -1166,3 +1397,38 @@ export const useDBStore = create<DBState>((set, get) => ({
     }
   }
 }));
+
+// Subscribe to dbStore changes to auto-persist sandbox data to localStorage
+if (typeof window !== 'undefined') {
+  useDBStore.subscribe((state) => {
+    if (useAuthStore.getState().isSandboxMode) {
+      const sandboxData = {
+        projects: state.projects,
+        teams: state.teams,
+        teamMembers: state.teamMembers,
+        tasks: state.tasks,
+        documents: state.documents,
+        documentVersions: state.documentVersions,
+        documentReviews: state.documentReviews,
+        documentApprovals: state.documentApprovals,
+        approvalTaskTags: state.approvalTaskTags,
+        notifications: state.notifications,
+        auditLogs: state.auditLogs,
+        activityLogs: state.activityLogs
+      };
+      localStorage.setItem('erp_db_state', JSON.stringify(sandboxData));
+    }
+  });
+
+  // Subscribe to changes in sandbox mode to re-initialize state
+  let prevSandboxMode = useAuthStore.getState().isSandboxMode;
+  useAuthStore.subscribe((state) => {
+    if (state.isSandboxMode !== prevSandboxMode) {
+      prevSandboxMode = state.isSandboxMode;
+      useDBStore.setState({ isInitialized: false });
+      setTimeout(() => {
+        useDBStore.getState().initializeDB();
+      }, 0);
+    }
+  });
+}
