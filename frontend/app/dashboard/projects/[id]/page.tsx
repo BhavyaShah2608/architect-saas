@@ -5,9 +5,10 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useDBStore } from '../../../../store/dbStore';
 import { useAuthStore } from '../../../../store/authStore';
+import CustomSelect from '../../../../components/CustomSelect';
 import { 
   FolderKanban, FileText, CheckSquare, Users, History as HistoryIcon,
-  Plus, Upload, Edit, Clock, Settings, ArrowUpRight, CheckCircle2, ChevronRight, AlertCircle
+  Plus, Upload, Edit, Clock, Settings, ArrowUpRight, CheckCircle2, ChevronRight, AlertCircle, ChevronDown
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -177,9 +178,9 @@ export default function ProjectDetailsPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'ongoing': return 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15';
-      case 'upcoming': return 'text-amber-400 bg-amber-400/5 border-amber-400/15';
-      case 'completed': return 'text-indigo-400 bg-indigo-500/5 border-indigo-500/15';
+      case 'ongoing': return 'text-emerald-600 bg-emerald-500/5 border-emerald-500/15';
+      case 'upcoming': return 'text-amber-600 bg-amber-500/5 border-amber-500/15';
+      case 'completed': return 'text-teal-600 bg-teal-500/5 border-teal-500/15';
       default: return 'text-muted-foreground bg-secondary border-border';
     }
   };
@@ -215,16 +216,17 @@ export default function ProjectDetailsPage() {
         {/* Status Actions */}
         {(currentRole === 'principal' || currentRole === 'admin') && (
           <div className="flex items-center gap-3">
-            <select
+            <CustomSelect
               value={project.status}
-              onChange={(e) => updateProjectStatus(projectId, e.target.value as any, currentUser?.id || '00000000-0000-0000-0000-000000000001')}
-              className="text-xs font-bold bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none cursor-pointer text-foreground"
-            >
-              <option value="upcoming" className="bg-card text-foreground">Upcoming</option>
-              <option value="ongoing" className="bg-card text-foreground">Ongoing</option>
-              <option value="completed" className="bg-card text-foreground">Completed</option>
-              <option value="archived" className="bg-card text-foreground">Archived</option>
-            </select>
+              onChange={(val) => updateProjectStatus(projectId, val as any, currentUser?.id || '00000000-0000-0000-0000-000000000001')}
+              options={[
+                { value: 'upcoming', label: 'Upcoming' },
+                { value: 'ongoing', label: 'Ongoing' },
+                { value: 'completed', label: 'Completed' },
+                { value: 'archived', label: 'Archived' }
+              ]}
+              className="w-32 text-xs font-bold"
+            />
             <button
               type="button"
               onClick={async () => {
@@ -625,30 +627,24 @@ export default function ProjectDetailsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] text-muted-foreground mb-1">Assign Junior</label>
-                  <select
+                  <CustomSelect
                     value={taskJunior}
-                    onChange={(e) => setTaskJunior(e.target.value)}
-                    className="w-full bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none text-foreground"
-                  >
-                    <option value="">-- Choose Junior --</option>
-                    {allUsersList.filter(u => u.role === 'junior').map((u) => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
+                    onChange={setTaskJunior}
+                    options={allUsersList.filter(u => u.role === 'junior').map(u => ({ value: u.id, label: u.name }))}
+                    placeholder="-- Choose Junior --"
+                    className="w-full"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] text-muted-foreground mb-1">Assign Supervisor (Senior)</label>
-                  <select
+                  <CustomSelect
                     value={taskSenior}
-                    onChange={(e) => setTaskSenior(e.target.value)}
-                    className="w-full bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none text-foreground"
-                  >
-                    <option value="">-- Choose Senior --</option>
-                    {allUsersList.filter(u => u.role === 'senior').map((u) => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
+                    onChange={setTaskSenior}
+                    options={allUsersList.filter(u => u.role === 'senior').map(u => ({ value: u.id, label: u.name }))}
+                    placeholder="-- Choose Senior --"
+                    className="w-full"
+                  />
                 </div>
               </div>
 

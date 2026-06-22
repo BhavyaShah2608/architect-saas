@@ -4,8 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '../store/authStore';
-import { 
-  LayoutDashboard, FolderKanban, Users, CheckSquare, 
+import {
+  LayoutDashboard, FolderKanban, Users, CheckSquare,
   History, Settings, LogOut, Shield, ChevronLeft, ChevronRight, Award, Hammer, Wrench
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -52,8 +52,8 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
   const getRoleColor = (role: string) => {
     switch (role) {
       case 'principal': return 'text-amber-700 bg-amber-500/5 border-amber-500/20';
-      case 'senior': return 'text-indigo-700 bg-indigo-500/5 border-indigo-500/20';
-      case 'junior': return 'text-teal-700 bg-teal-500/5 border-teal-500/20';
+      case 'senior': return 'text-teal-700 bg-teal-500/5 border-teal-500/20';
+      case 'junior': return 'text-emerald-700 bg-emerald-500/5 border-emerald-500/20';
       default: return 'text-slate-600 bg-slate-500/5 border-slate-500/20';
     }
   };
@@ -62,14 +62,13 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-20 flex flex-col border-r border-border bg-card text-foreground transition-all duration-300 ${
-        collapsed ? 'w-20' : 'w-64'
-      }`}
+      className={`fixed inset-y-0 left-0 z-20 flex flex-col border-r border-border bg-card text-foreground transition-all duration-300 ${collapsed ? 'w-20' : 'w-64'
+        }`}
     >
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between px-6 border-b border-border">
         <Link href="/dashboard" className="flex items-center gap-2 font-black text-foreground">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-indigo-600 shadow-md">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-teal-600 shadow-md">
             <span className="text-sm text-white">A</span>
           </div>
           {!collapsed && (
@@ -100,11 +99,10 @@ export default function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
             <Link
               key={item.name}
               href={item.href}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer ${
-                isActive
+              className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer ${isActive
                   ? 'bg-primary text-white shadow-sm'
                   : 'hover:bg-secondary hover:text-foreground text-muted-foreground'
-              }`}
+                }`}
             >
               <Icon size={18} className={isActive ? 'text-white' : 'text-muted-foreground group-hover:text-foreground'} />
               {!collapsed && <span>{item.name}</span>}

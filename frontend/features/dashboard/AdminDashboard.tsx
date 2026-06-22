@@ -3,15 +3,15 @@
 import React from 'react';
 import { useDBStore } from '../../store/dbStore';
 import { useAuthStore } from '../../store/authStore';
-import { 
-  Wrench, Users, FolderKanban, ShieldCheck, Database, 
+import {
+  Wrench, Users, FolderKanban, ShieldCheck, Database,
   RefreshCcw, Clock, ArrowDownWideNarrow, Search
 } from 'lucide-react';
 
 export default function AdminDashboard() {
-  const { 
-    projects, tasks, documents, auditLogs, activityLogs, 
-    notifications, teamMembers, teams, initializeDB 
+  const {
+    projects, tasks, documents, auditLogs, activityLogs,
+    notifications, teamMembers, teams, initializeDB
   } = useDBStore();
 
   const handleResetSandbox = () => {
@@ -23,11 +23,11 @@ export default function AdminDashboard() {
   };
 
   const statItems = [
-    { label: 'Projects', count: projects.length, icon: FolderKanban, color: 'text-primary border-primary/20 bg-primary/10', span: 'col-span-1' },
-    { label: 'Tasks', count: tasks.length, icon: ArrowDownWideNarrow, color: 'text-emerald-400 border-emerald-400/20 bg-emerald-400/10', span: 'col-span-1' },
-    { label: 'Teams', count: teams.length, icon: Users, color: 'text-violet-400 border-violet-400/20 bg-violet-400/10', span: 'col-span-1' },
-    { label: 'Documents', count: documents.length, icon: Database, color: 'text-amber-400 border-amber-400/20 bg-amber-400/10', span: 'col-span-1' },
-    { label: 'Notifications', count: notifications.length, icon: Clock, color: 'text-destructive border-destructive/20 bg-destructive/10', span: 'col-span-1' },
+    { label: 'Projects', count: projects.length, icon: FolderKanban, color: 'text-primary border-primary/20 bg-primary/5', span: 'col-span-1' },
+    { label: 'Tasks', count: tasks.length, icon: ArrowDownWideNarrow, color: 'text-emerald-600 border-emerald-500/20 bg-emerald-500/5', span: 'col-span-1' },
+    { label: 'Teams', count: teams.length, icon: Users, color: 'text-teal-600 border-teal-500/20 bg-teal-500/5', span: 'col-span-1' },
+    { label: 'Documents', count: documents.length, icon: Database, color: 'text-amber-600 border-amber-500/20 bg-amber-500/5', span: 'col-span-1' },
+    { label: 'Notifications', count: notifications.length, icon: Clock, color: 'text-destructive border-destructive/20 bg-destructive/5', span: 'col-span-1' },
     { label: 'Audit Logs', count: auditLogs.length, icon: ShieldCheck, color: '', span: 'col-span-2 sm:col-span-1 lg:col-span-2' }
   ];
 
@@ -67,11 +67,10 @@ export default function AdminDashboard() {
           return (
             <div
               key={stat.label}
-              className={`p-4 rounded-xl border flex flex-col justify-between h-28 shadow-md shadow-black/40 transition-all duration-200 ${stat.span} ${
-                isAuditLogs
+              className={`p-4 rounded-xl border flex flex-col justify-between h-28 shadow-md shadow-black/40 transition-all duration-200 ${stat.span} ${isAuditLogs
                   ? 'border-primary/50 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent shadow-lg shadow-primary/10'
                   : stat.color
-              }`}
+                }`}
             >
               <div className="flex justify-between items-center">
                 <span className={`text-xs font-semibold ${isAuditLogs ? 'text-primary' : 'text-muted-foreground'}`}>

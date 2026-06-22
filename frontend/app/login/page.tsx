@@ -60,7 +60,7 @@ export default function LoginPage() {
       title: 'Senior Lead',
       description: 'Supervises, reviews blueprints & proposes revisions.',
       icon: Shield,
-      color: 'border-violet-400/30 text-violet-300 bg-violet-400/5 hover:bg-violet-400/10 hover:border-violet-400/50',
+      color: 'border-teal-400/30 text-teal-300 bg-teal-400/5 hover:bg-teal-400/10 hover:border-teal-400/50',
     },
     {
       role: 'junior',
@@ -81,8 +81,8 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden select-none bg-[#06080f]">
       {/* Ambient gradient glows */}
-      <div className="absolute -top-40 -left-40 w-[32rem] h-[32rem] bg-blue-600/20 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-[32rem] h-[32rem] bg-violet-600/20 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute -top-40 -left-40 w-[32rem] h-[32rem] bg-teal-600/20 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 w-[32rem] h-[32rem] bg-emerald-600/20 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute top-1/3 right-1/4 w-72 h-72 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
 
       {/* Fine grid texture */}
@@ -109,13 +109,13 @@ export default function LoginPage() {
 
         {/* Brand Header */}
         <div className="text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-400/30 bg-blue-400/10 text-blue-300 text-[10px] font-bold uppercase tracking-wider mb-5 backdrop-blur-sm">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-teal-400/30 bg-teal-400/10 text-teal-300 text-[10px] font-bold uppercase tracking-wider mb-5 backdrop-blur-sm">
             <ShieldAlert size={12} className="animate-pulse motion-reduce:animate-none" />
             <span>Interactive Sandbox Environment</span>
           </div>
 
           <div className="flex items-center justify-center gap-2.5 mb-2.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 shadow-lg shadow-blue-900/40 border border-white/10">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 shadow-lg shadow-teal-900/40 border border-white/10">
               <span className="text-lg font-black text-white font-mono">S</span>
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-white font-mono uppercase">
@@ -142,14 +142,12 @@ export default function LoginPage() {
               onClick={() => setSandboxMode(!isSandboxMode)}
               aria-label="Toggle sandbox mode"
               aria-pressed={isSandboxMode}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                isSandboxMode ? 'bg-gradient-to-r from-blue-500 to-violet-500' : 'bg-white/10'
-              }`}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${isSandboxMode ? 'bg-gradient-to-r from-teal-500 to-emerald-500' : 'bg-white/10'
+                }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                  isSandboxMode ? 'translate-x-6' : 'translate-x-1'
-                }`}
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${isSandboxMode ? 'translate-x-6' : 'translate-x-1'
+                  }`}
               />
             </button>
           </div>
@@ -171,7 +169,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. sarah.jenkins@spatialdesign.com"
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-2xl pl-10 pr-4 py-3 text-xs font-semibold text-slate-100 placeholder:text-slate-600 focus:ring-1 focus:ring-blue-400 focus:border-blue-400 focus:outline-none focus:bg-white/[0.06] transition-all"
+                  className="w-full bg-white/[0.04] border border-white/10 rounded-2xl pl-10 pr-4 py-3 text-xs font-semibold text-slate-100 placeholder:text-slate-600 focus:ring-1 focus:ring-teal-400 focus:border-teal-400 focus:outline-none focus:bg-white/[0.06] transition-all"
                 />
               </div>
               <p className="text-[10px] text-slate-600 mt-2 font-medium">
@@ -187,7 +185,7 @@ export default function LoginPage() {
                 id="login-role"
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value as any)}
-                className="w-full bg-white/[0.04] border border-white/10 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-100 focus:ring-1 focus:ring-blue-400 focus:border-blue-400 focus:outline-none focus:bg-white/[0.06] transition-all cursor-pointer [&>option]:bg-[#0b0e1a] [&>option]:text-slate-200"
+                className="w-full bg-white/[0.04] border border-white/10 rounded-2xl px-4 py-3 text-xs font-semibold text-slate-100 focus:ring-1 focus:ring-teal-400 focus:border-teal-400 focus:outline-none focus:bg-white/[0.06] transition-all cursor-pointer [&>option]:bg-[#0b0e1a] [&>option]:text-slate-200"
               >
                 <option value="junior">Junior Architect</option>
                 <option value="senior">Senior Lead Architect</option>
@@ -204,7 +202,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoggingIn}
-              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-500 to-violet-600 hover:from-blue-400 hover:to-violet-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition-all shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider text-[11px] active:scale-[0.98]"
+              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition-all shadow-lg shadow-teal-900/30 flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wider text-[11px] active:scale-[0.98]"
             >
               {isLoggingIn ? (
                 <>
@@ -228,7 +226,7 @@ export default function LoginPage() {
 
             {!isInitialized && !isSandboxMode ? (
               <div className="flex flex-col items-center justify-center py-4 gap-2">
-                <Loader2 size={20} className="animate-spin motion-reduce:animate-none text-blue-400" />
+                <Loader2 size={20} className="animate-spin motion-reduce:animate-none text-teal-400" />
                 <span className="text-[10px] font-semibold font-mono text-slate-500">INITIALIZING DATABASE...</span>
               </div>
             ) : (

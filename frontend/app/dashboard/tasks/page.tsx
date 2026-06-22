@@ -4,9 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useDBStore } from '../../../store/dbStore';
 import { useAuthStore } from '../../../store/authStore';
+import CustomSelect from '../../../components/CustomSelect';
 import { 
   Plus, Search, ListFilter, KanbanSquare, Table, 
-  MessageSquare, Calendar, ChevronRight, X, Clock, AlertCircle, PlusCircle, Paperclip
+  MessageSquare, Calendar, ChevronRight, X, Clock, AlertCircle, PlusCircle, Paperclip, ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Task, TaskStatus } from '../../../types';
@@ -193,28 +194,26 @@ export default function TaskBoardPage() {
           </div>
 
           {/* Project Filter */}
-          <select
+          <CustomSelect
             value={projectFilter}
-            onChange={(e) => setProjectFilter(e.target.value)}
-            className="bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
-          >
-            <option value="all" className="bg-card text-foreground">All Projects</option>
-            {projects.map(p => (
-              <option key={p.id} value={p.id} className="bg-card text-foreground">{p.name}</option>
-            ))}
-          </select>
+            onChange={setProjectFilter}
+            options={[
+              { value: 'all', label: 'All Projects' },
+              ...projects.map(p => ({ value: p.id, label: p.name }))
+            ]}
+            className="w-full sm:w-44"
+          />
 
           {/* Junior Filter */}
-          <select
+          <CustomSelect
             value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
-          >
-            <option value="all" className="bg-card text-foreground">All Juniors</option>
-            {allUsersList.filter(u => u.role === 'junior').map(u => (
-              <option key={u.id} value={u.id} className="bg-card text-foreground">{u.name}</option>
-            ))}
-          </select>
+            onChange={setAssigneeFilter}
+            options={[
+              { value: 'all', label: 'All Juniors' },
+              ...allUsersList.filter(u => u.role === 'junior').map(u => ({ value: u.id, label: u.name }))
+            ]}
+            className="w-full sm:w-44"
+          />
         </div>
       </div>
 
@@ -274,7 +273,7 @@ export default function TaskBoardPage() {
                           activeDragTaskId === task.id ? 'opacity-40 border-dashed' : ''
                         }`}
                       >
-                        <span className="text-[9px] font-mono font-bold text-indigo-400 bg-indigo-500/5 px-2 py-0.5 border border-indigo-500/10 rounded">
+                        <span className="text-[9px] font-mono font-bold text-teal-600 bg-teal-500/5 px-2 py-0.5 border border-teal-500/10 rounded">
                           {proj?.name.split(' ')[0]}
                         </span>
                         
@@ -438,7 +437,7 @@ export default function TaskBoardPage() {
               {/* Header */}
               <div className="p-6 border-b border-border flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-indigo-400 bg-indigo-500/5 px-2.5 py-0.5 border border-indigo-500/15 rounded">
+                  <span className="text-[10px] font-mono font-bold text-teal-600 bg-teal-500/5 px-2.5 py-0.5 border border-teal-500/15 rounded">
                     {projects.find(p => p.id === selectedTask.project_id)?.name}
                   </span>
                   <h3 className="text-sm font-bold text-foreground mt-3 leading-relaxed">
@@ -458,22 +457,21 @@ export default function TaskBoardPage() {
                 {/* Status + Assignees */}
                 <div className="grid grid-cols-2 gap-4 border-b border-border/60 pb-6">
                   <div>
-                    <label className="block text-[10px] uppercase text-muted-foreground mb-1">Task Status</label>
-                    <select
+                    <CustomSelect
                       value={selectedTask.status}
-                      onChange={(e) => {
-                        updateTaskStatus(selectedTask.id, e.target.value as any, currentUser?.id || '00000000-0000-0000-0000-000000000001');
-                        // Update current drawer task status representation
-                        setSelectedTask({ ...selectedTask, status: e.target.value as any });
+                      onChange={(val) => {
+                        updateTaskStatus(selectedTask.id, val as any, currentUser?.id || '00000000-0000-0000-0000-000000000001');
+                        setSelectedTask({ ...selectedTask, status: val as any });
                       }}
-                      className="bg-secondary border border-border rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer text-foreground"
-                    >
-                      <option value="pending">Pending</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="review">Submit for Review</option>
-                      <option value="completed">Completed</option>
-                      <option value="blocked">Blocked</option>
-                    </select>
+                      options={[
+                        { value: 'pending', label: 'Pending' },
+                        { value: 'in_progress', label: 'In Progress' },
+                        { value: 'review', label: 'Submit for Review' },
+                        { value: 'completed', label: 'Completed' },
+                        { value: 'blocked', label: 'Blocked' }
+                      ]}
+                      className="w-44"
+                    />
                   </div>
                   <div>
                     <label className="block text-[10px] uppercase text-muted-foreground mb-1">Due Date</label>
@@ -652,17 +650,13 @@ export default function TaskBoardPage() {
             <form onSubmit={handleCreateTask} className="space-y-4 text-xs font-semibold text-foreground">
               <div>
                 <label className="block text-[11px] text-muted-foreground mb-1">Select Project</label>
-                <select
-                  required
+                <CustomSelect
                   value={taskProjId}
-                  onChange={(e) => setTaskProjId(e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none text-foreground cursor-pointer"
-                >
-                  <option value="">-- Choose Project --</option>
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
+                  onChange={setTaskProjId}
+                  options={projects.map(p => ({ value: p.id, label: p.name }))}
+                  placeholder="-- Choose Project --"
+                  className="w-full"
+                />
               </div>
 
               <div>
@@ -691,30 +685,24 @@ export default function TaskBoardPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] text-muted-foreground mb-1">Assign Junior</label>
-                  <select
+                  <CustomSelect
                     value={taskJunior}
-                    onChange={(e) => setTaskJunior(e.target.value)}
-                    className="w-full bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none text-foreground cursor-pointer"
-                  >
-                    <option value="">-- Choose Junior --</option>
-                    {allUsersList.filter(u => u.role === 'junior').map((u) => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
+                    onChange={setTaskJunior}
+                    options={allUsersList.filter(u => u.role === 'junior').map(u => ({ value: u.id, label: u.name }))}
+                    placeholder="-- Choose Junior --"
+                    className="w-full"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] text-muted-foreground mb-1">Assign Supervisor (Senior)</label>
-                  <select
+                  <CustomSelect
                     value={taskSenior}
-                    onChange={(e) => setTaskSenior(e.target.value)}
-                    className="w-full bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none text-foreground cursor-pointer"
-                  >
-                    <option value="">-- Choose Senior --</option>
-                    {allUsersList.filter(u => u.role === 'senior').map((u) => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
+                    onChange={setTaskSenior}
+                    options={allUsersList.filter(u => u.role === 'senior').map(u => ({ value: u.id, label: u.name }))}
+                    placeholder="-- Choose Senior --"
+                    className="w-full"
+                  />
                 </div>
               </div>
 

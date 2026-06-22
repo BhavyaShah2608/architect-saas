@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useDBStore } from '../../../store/dbStore';
 import { useAuthStore } from '../../../store/authStore';
+import CustomSelect from '../../../components/CustomSelect';
 import { 
   Users, Plus, Award, Shield, Hammer, Wrench, Mail, 
   Trash2, Briefcase, ChevronRight, Activity, BarChart3, AlertCircle 
@@ -247,16 +248,16 @@ export default function TeamsPage() {
 
               <div>
                 <label className="block text-[11px] text-muted-foreground mb-1">Link to Project</label>
-                <select
+                <CustomSelect
                   value={selectedProjectId}
-                  onChange={(e) => setSelectedProjectId(e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none text-foreground cursor-pointer"
-                >
-                  <option value="">-- Leave Unassigned --</option>
-                  {projects.filter(p => p.status === 'ongoing').map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
+                  onChange={setSelectedProjectId}
+                  options={[
+                    { value: '', label: '-- Leave Unassigned --' },
+                    ...projects.filter(p => p.status === 'ongoing').map(p => ({ value: p.id, label: p.name }))
+                  ]}
+                  placeholder="-- Leave Unassigned --"
+                  className="w-full"
+                />
               </div>
 
               <div className="flex gap-3 justify-end pt-2">

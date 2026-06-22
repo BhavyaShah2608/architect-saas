@@ -23,6 +23,75 @@ const getApiUrl = () => {
 };
 import { motion, AnimatePresence } from 'framer-motion';
 import { DocumentVersion, ProposedChange, Task } from '../../../../types';
+import CustomSelect from '../../../../components/CustomSelect';
+
+const getSandboxMockElements = (versionId: string) => {
+  if (versionId === 'vvvvvvvv-vvvv-vvvv-vvvv-vvvvvvvvvv01') {
+    return [
+      { id: 'el-1', element_type: 'wall', label: 'Main Auditorium Enclosure Wall', confidence_score: 0.98 },
+      { id: 'el-2', element_type: 'column', label: 'Load-bearing Column at Grid A1', confidence_score: 0.95 },
+      { id: 'el-3', element_type: 'column', label: 'Load-bearing Column at Grid A2', confidence_score: 0.95 },
+      { id: 'el-4', element_type: 'column', label: 'Load-bearing Column at Grid B1', confidence_score: 0.92 },
+      { id: 'el-5', element_type: 'column', label: 'Load-bearing Column at Grid B2', confidence_score: 0.92 },
+      { id: 'el-6', element_type: 'room', label: 'Auditorium Seating Area (800 seats)', confidence_score: 0.99 },
+      { id: 'el-7', element_type: 'room', label: 'Stage / Performance space', confidence_score: 0.97 },
+      { id: 'el-8', element_type: 'door', label: 'Main Entrance Egress Double Doors', confidence_score: 0.94 },
+      { id: 'el-9', element_type: 'door', label: 'Stage Exit Door Left', confidence_score: 0.90 },
+      { id: 'el-10', element_type: 'staircase', label: 'Egress Stairwell A - Lobby Connection', confidence_score: 0.93 },
+    ];
+  } else if (versionId === 'vvvvvvvv-vvvv-vvvv-vvvv-vvvvvvvvvv02') {
+    return [
+      { id: 'el-21', element_type: 'curtain_wall', label: 'Parametric Outer Glass Facade Panel', confidence_score: 0.96 },
+      { id: 'el-22', element_type: 'column', label: 'Curved Truss Column interface node', confidence_score: 0.91 },
+      { id: 'el-23', element_type: 'window', label: 'Parametric Double-glazed Windows', confidence_score: 0.94 },
+      { id: 'el-24', element_type: 'room', label: 'Inner Foyer Gallery', confidence_score: 0.90 },
+      { id: 'el-25', element_type: 'hvac_duct', label: 'Exhaust trunk line at Gallery ceiling', confidence_score: 0.89 },
+      { id: 'el-26', element_type: 'electrical_trace', label: 'Solar facade conduit routing', confidence_score: 0.85 },
+      { id: 'el-27', element_type: 'structural_beam', label: 'Cantilevered structural glass support rib', confidence_score: 0.92 },
+    ];
+  }
+  return [];
+};
+
+const getSandboxMockDiff = (docId: string) => {
+  if (docId === 'dddddddd-dddd-dddd-dddd-dddddddddd01') {
+    return {
+      document_id: docId,
+      from_version: null,
+      to_version: 'v1.0.0',
+      elements_added: [],
+      elements_removed: [],
+      elements_modified: [],
+      suggested_affected_tasks: [],
+      parsed_summary: 'This is the initial upload of the Helix Auditorium seating layouts and structural plans. The AI model has verified the basic geometry coordinates.',
+      model_used: 'gemini-1.5-flash'
+    };
+  } else if (docId === 'dddddddd-dddd-dddd-dddd-dddddddddd02') {
+    return {
+      document_id: docId,
+      from_version: 'v1.0.0',
+      to_version: 'v2.0.0',
+      elements_added: ['HVAC trunk line at Foyer Level 2', 'Fire egress emergency signage markers'],
+      elements_removed: ['Temporary structural bracing joints'],
+      elements_modified: ['Parametric glass panel wind tolerances changed from 12mm to 15mm'],
+      suggested_affected_tasks: [
+        {
+          task_id: '99999999-9999-9999-9999-999999999001',
+          confidence: 0.94,
+          reason: 'Wind load tolerance updates require resizing the panels in the parametric 3D model.'
+        },
+        {
+          task_id: '99999999-9999-9999-9999-999999999002',
+          confidence: 0.88,
+          reason: 'Fire exit route signage additions affect the final evacuation exit timing reports.'
+        }
+      ],
+      parsed_summary: 'Adjusted parametric facade wind tolerances to accommodate updated local structural guidelines. Integrated mechanical ductwork layout plans and fire exit routes within the gallery area.',
+      model_used: 'gemini-1.5-flash'
+    };
+  }
+  return null;
+};
 
 export default function DocumentWorkspacePage() {
   const params = useParams();
@@ -78,6 +147,7 @@ export default function DocumentWorkspacePage() {
   const [visibleLayers, setVisibleLayers] = useState<Record<string, boolean>>({
     structural: true, hvac: true, fire: true, electrical: true
   });
+  const [isLayersPanelOpen, setIsLayersPanelOpen] = useState(true);
 
   const [drawingMode, setDrawingMode] = useState<'pin' | 'draw'>('pin');
   const [brushTool, setBrushTool] = useState<'pencil' | 'rectangle' | 'circle' | 'eraser'>('pencil');
@@ -94,6 +164,17 @@ export default function DocumentWorkspacePage() {
   const [imageUploading, setImageUploading] = useState(false);
   const [uploadTypeConfirm, setUploadTypeConfirm] = useState<{ file: File; base64: string } | null>(null);
   const [hoverCoords, setHoverCoords] = useState<{ x: number; y: number } | null>(null);
+  // Guard: prevents the version-selection useEffect from overriding a manually uploaded/selected version
+  const manualVersionSet = useRef(false);
+  // Incremented after each upload to force img elements to reload (cache-bust)
+  const [imageKey, setImageKey] = useState(0);
+
+  // Resolve a file_url to a fully-qualified src with optional cache-busting
+  const resolveImageSrc = (fileUrl: string | undefined | null, bustCache = false): string => {
+    if (!fileUrl) return '';
+    const base = fileUrl.startsWith('http') || fileUrl.startsWith('/') ? fileUrl : `${getApiUrl()}${fileUrl}`;
+    return bustCache ? `${base}?t=${imageKey}` : base;
+  };
 
   const drawAllStrokes = (ctx: CanvasRenderingContext2D, strokeList: any[]) => {
     ctx.clearRect(0, 0, 800, 450);
@@ -246,17 +327,24 @@ export default function DocumentWorkspacePage() {
       const resJson = await res.json();
       if (resJson.success || resJson.status === 'success') {
         const mappedVer = mapVersion(resJson.data);
+        // Set guard BEFORE updating store to prevent useEffect from overriding our new version
+        manualVersionSet.current = true;
+        setImageKey(k => k + 1); // bust image cache so new upload is shown immediately
         setAiStatuses((prev) => ({ ...prev, [mappedVer.id]: 'processing' }));
         if (isCurrentVersion) {
-          setActiveVersion(mappedVer);
+          // Update the store version AND set as active
           useDBStore.setState((state) => ({ documentVersions: state.documentVersions.map(v => v.id === mappedVer.id ? mappedVer : v) }));
+          setActiveVersion(mappedVer);
         } else {
+          // New version: add to store, update document current_version_id, set as active
           useDBStore.setState((state) => ({
             documentVersions: [...state.documentVersions, mappedVer],
             documents: state.documents.map(d => d.id === doc.id ? { ...d, current_version_id: mappedVer.id } : d)
           }));
           setActiveVersion(mappedVer);
         }
+        // Reset guard after a tick (after React batches the state updates)
+        setTimeout(() => { manualVersionSet.current = false; }, 100);
         fetchAiData(mappedVer.id); fetchDiffLog();
       } else { alert(`Upload failed: ${resJson.message || 'unknown error'}`); }
     } catch (err) { console.error("Upload failed:", err); alert("Upload error."); }
@@ -264,6 +352,8 @@ export default function DocumentWorkspacePage() {
   };
 
   useEffect(() => {
+    // Skip if a manual upload/selection just set the active version
+    if (manualVersionSet.current) return;
     if (docVersions.length > 0) {
       if (versionQueryId) {
         const found = docVersions.find(v => v.id === versionQueryId);
@@ -279,7 +369,7 @@ export default function DocumentWorkspacePage() {
       const current = docVersions.find(v => v.id === doc?.current_version_id);
       setActiveVersion(current || docVersions[docVersions.length - 1]);
     }
-  }, [docId, versionQueryId, compareQueryId, doc, docVersions.length]);
+  }, [docId, versionQueryId, compareQueryId, doc?.current_version_id, docVersions.length]);
 
   useEffect(() => {
     if (activeVersion) {
@@ -292,16 +382,51 @@ export default function DocumentWorkspacePage() {
 
   const fetchAiData = async (versionId: string) => {
     setElementsLoading(true);
+    if (useAuthStore.getState().isSandboxMode) {
+      setTimeout(() => {
+        setDrawingElements(getSandboxMockElements(versionId));
+        setElementsLoading(false);
+      }, 400);
+      return;
+    }
     try {
       const res = await fetch(`${getApiUrl()}/api/ai/drawing-elements/${versionId}`);
       const data = await res.json();
-      if (data.success || data.status === 'success') setDrawingElements(data.data || []);
+      if (data.success || data.status === 'success') {
+        setDrawingElements(data.data || []);
+        if (data.is_processing) {
+          setAiStatuses((prev) => ({ ...prev, [versionId]: 'processing' }));
+        } else if (data.data && data.data.length > 0) {
+          setAiStatuses((prev) => ({ ...prev, [versionId]: 'complete' }));
+        }
+      }
     } catch (err) { console.error("Error fetching AI elements:", err); }
     finally { setElementsLoading(false); }
   };
 
+  const triggerAiAnalysis = async (versionId: string) => {
+    if (!versionId || useAuthStore.getState().isSandboxMode) return;
+    setAiStatuses((prev) => ({ ...prev, [versionId]: 'processing' }));
+    setDrawingElements([]);
+    setDiffLog(null);
+    try {
+      const res = await fetch(`${getApiUrl()}/api/ai/trigger/${versionId}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.is_processing) {
+        setAiStatuses((prev) => ({ ...prev, [versionId]: 'processing' }));
+      }
+    } catch (err) { console.error("Error triggering AI analysis:", err); }
+  };
+
   const fetchDiffLog = async () => {
     setDiffLoading(true);
+    if (useAuthStore.getState().isSandboxMode) {
+      setTimeout(() => {
+        setDiffLog(getSandboxMockDiff(docId));
+        setDiffLoading(false);
+      }, 400);
+      return;
+    }
     try {
       const res = await fetch(`${getApiUrl()}/api/ai/diff/${docId}`);
       const data = await res.json();
@@ -313,28 +438,55 @@ export default function DocumentWorkspacePage() {
   useEffect(() => { if (activeVersion) { fetchAiData(activeVersion.id); fetchDiffLog(); } }, [activeVersion]);
 
   useEffect(() => {
-    const poll = async () => {
-      const toPoll = docVersions.filter(v => !aiStatuses[v.id] || aiStatuses[v.id] === 'processing');
-      for (const v of toPoll) {
-        try {
-          const res = await fetch(`${getApiUrl()}/api/ai/drawing-elements/${v.id}`);
-          const json = await res.json();
-          if (json.success || json.status === 'success') {
-            const elements = json.data || [];
-            if (elements.length > 0) {
-              setAiStatuses((prev) => ({ ...prev, [v.id]: 'complete' }));
-            } else {
-              const timePassed = Date.now() - new Date(v.created_at).getTime();
-              setAiStatuses((prev) => ({ ...prev, [v.id]: timePassed > 60000 ? 'unavailable' : 'processing' }));
+    if (activeVersion && aiStatuses[activeVersion.id] === 'complete') {
+      fetchAiData(activeVersion.id);
+      fetchDiffLog();
+    }
+  }, [activeVersion?.id, aiStatuses[activeVersion?.id || '']]);
+
+  useEffect(() => {
+    if (useAuthStore.getState().isSandboxMode) {
+      const sandboxStatuses: Record<string, 'complete'> = {};
+      docVersions.forEach(v => {
+        sandboxStatuses[v.id] = 'complete';
+      });
+      setAiStatuses(prev => ({ ...prev, ...sandboxStatuses }));
+      return;
+    }
+
+    // Only poll the active version, and only if it's in processing state
+    // Use a ref so the interval closure always reads latest status
+    const pollActiveVersion = async () => {
+      if (!activeVersion) return;
+      const currentStatus = aiStatuses[activeVersion.id];
+      if (currentStatus === 'complete' || currentStatus === 'unavailable') return;
+
+      try {
+        const res = await fetch(`${getApiUrl()}/api/ai/drawing-elements/${activeVersion.id}`);
+        const json = await res.json();
+        if (json.success || json.status === 'success') {
+          const elements = json.data || [];
+          if (elements.length > 0) {
+            setDrawingElements(elements);
+            setAiStatuses((prev) => ({ ...prev, [activeVersion.id]: 'complete' }));
+            fetchDiffLog();
+          } else if (json.is_processing) {
+            setAiStatuses((prev) => ({ ...prev, [activeVersion.id]: 'processing' }));
+          } else {
+            const timePassed = activeVersion.created_at ? Date.now() - new Date(activeVersion.created_at).getTime() : 999999;
+            if (timePassed > 120000) {
+              setAiStatuses((prev) => ({ ...prev, [activeVersion.id]: 'unavailable' }));
             }
           }
-        } catch (e) { console.error("Polling error:", e); }
-      }
+        }
+      } catch (e) { console.error("Polling error:", e); }
     };
-    poll();
-    const interval = setInterval(poll, 5000);
+
+    // Poll every 30 seconds (not 5s) to avoid quota exhaustion
+    const interval = setInterval(pollActiveVersion, 30000);
     return () => clearInterval(interval);
-  }, [docVersions, aiStatuses]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeVersion?.id]);
 
   const reviews = activeVersion ? documentReviews.filter(r => r.document_version_id === activeVersion.id) : [];
   const approval = activeVersion ? useDBStore.getState().documentApprovals.find(a => a.document_version_id === activeVersion.id) : null;
@@ -516,22 +668,20 @@ export default function DocumentWorkspacePage() {
 
         <div className="flex items-center gap-2">
           {/* Version Selector */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-border bg-card">
+          <div className="flex items-center gap-2">
             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest font-mono hidden sm:block">Rev</span>
-            <select
+            <CustomSelect
               value={activeVersion?.id || ''}
-              onChange={(e) => {
-                const selected = docVersions.find(v => v.id === e.target.value);
+              onChange={(value) => {
+                const selected = docVersions.find(v => v.id === value);
                 if (selected) { setActiveVersion(selected); setIsCompareMode(false); }
               }}
-              className="text-xs font-bold bg-transparent border-none focus:outline-none cursor-pointer text-foreground"
-            >
-              {docVersions.map((v) => (
-                <option key={v.id} value={v.id} className="bg-card text-foreground">
-                  {v.version_number} · {v.status.toUpperCase()}
-                </option>
-              ))}
-            </select>
+              options={docVersions.map((v) => ({
+                value: v.id,
+                label: `${v.version_number} · ${v.status.toUpperCase()}`
+              }))}
+              className="w-44"
+            />
           </div>
 
           <div className="h-5 w-px bg-border" />
@@ -539,18 +689,21 @@ export default function DocumentWorkspacePage() {
           {/* Compare toggle */}
           {isCompareMode ? (
             <div className="flex items-center gap-2">
-              <select
+              <CustomSelect
                 value={compareVersion?.id || ''}
-                onChange={(e) => { const s = docVersions.find(v => v.id === e.target.value); if (s) setCompareVersion(s); }}
-                className="text-xs font-bold bg-card border border-border rounded-xl px-2.5 py-1.5 focus:outline-none cursor-pointer text-foreground"
-              >
-                {docVersions.filter(v => v.id !== activeVersion?.id).map((v) => (
-                  <option key={v.id} value={v.id} className="bg-card">{v.version_number}</option>
-                ))}
-              </select>
+                onChange={(value) => {
+                  const s = docVersions.find(v => v.id === value);
+                  if (s) setCompareVersion(s);
+                }}
+                options={docVersions.filter(v => v.id !== activeVersion?.id).map((v) => ({
+                  value: v.id,
+                  label: v.version_number
+                }))}
+                className="w-28"
+              />
               <button
                 onClick={() => setIsCompareMode(false)}
-                className="px-3 py-1.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                className="px-3 py-2.5 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors"
               >
                 Exit
               </button>
@@ -559,7 +712,7 @@ export default function DocumentWorkspacePage() {
             docVersions.length > 1 && (
               <button
                 onClick={() => { setIsCompareMode(true); const d = docVersions.find(v => v.id !== activeVersion?.id); if (d) setCompareVersion(d); }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/15 text-accent-foreground text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all duration-150"
+                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/15 text-accent-foreground text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-all duration-150"
               >
                 <ArrowLeftRight size={11} />
                 Compare
@@ -571,7 +724,13 @@ export default function DocumentWorkspacePage() {
 
           {/* AI Panel */}
           <button
-            onClick={() => setIsAiPanelOpen(true)}
+            onClick={() => {
+              setIsAiPanelOpen(true);
+              // Auto-trigger analysis if no elements loaded yet and not already processing
+              if (activeVersion && drawingElements.length === 0 && aiStatuses[activeVersion.id] !== 'processing') {
+                triggerAiAnalysis(activeVersion.id);
+              }
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wider cursor-pointer shadow-sm transition-all duration-150"
           >
             <Sparkles size={11} className="animate-pulse-slow" />
@@ -598,8 +757,8 @@ export default function DocumentWorkspacePage() {
                   key={m.id}
                   onClick={() => setDrawingMode(m.id as any)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer ${drawingMode === m.id
-                      ? 'bg-card border border-border text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-card border border-border text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                     }`}
                 >
                   <m.icon size={13} />
@@ -623,8 +782,8 @@ export default function DocumentWorkspacePage() {
                       key={t.id}
                       onClick={() => setBrushTool(t.id as any)}
                       className={`p-1.5 rounded-lg text-xs transition-all cursor-pointer ${brushTool === t.id
-                          ? 'bg-accent border border-primary/30 text-accent-foreground'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+                        ? 'bg-accent border border-primary/30 text-accent-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                         }`}
                       title={t.id}
                     >
@@ -722,35 +881,7 @@ export default function DocumentWorkspacePage() {
               ))}
             </div>
 
-            {/* CAD Layer Manager */}
-            <div className="absolute top-8 left-10 z-20 w-36 rounded-xl border border-white/[0.07] font-mono text-[8px]"
-              style={{ background: 'rgba(13,13,16,0.88)', backdropFilter: 'blur(12px)' }}>
-              <div className="flex items-center gap-1.5 px-2.5 py-2 border-b border-white/[0.06]">
-                <Layers size={9} className="text-primary" />
-                <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Layers</span>
-              </div>
-              <div className="p-1.5 space-y-px">
-                {[
-                  { key: 'structural', label: 'Structural', color: 'bg-blue-500' },
-                  { key: 'hvac', label: 'HVAC', color: 'bg-emerald-500' },
-                  { key: 'fire', label: 'Fire Exit', color: 'bg-rose-500' },
-                  { key: 'electrical', label: 'Electrical', color: 'bg-amber-500' },
-                ].map((layer) => (
-                  <button
-                    key={layer.key}
-                    onClick={() => setVisibleLayers(prev => ({ ...prev, [layer.key]: !prev[layer.key] }))}
-                    className={`flex items-center justify-between w-full px-2 py-1 rounded-lg transition-colors cursor-pointer ${visibleLayers[layer.key] ? 'text-foreground hover:bg-white/5' : 'text-muted-foreground/40 hover:bg-white/5'
-                      }`}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <span className={`w-1.5 h-1.5 rounded-full ${visibleLayers[layer.key] ? layer.color : 'bg-muted-foreground/20'}`} />
-                      {layer.label}
-                    </span>
-                    {visibleLayers[layer.key] ? <Eye size={9} /> : <EyeOff size={9} className="opacity-40" />}
-                  </button>
-                ))}
-              </div>
-            </div>
+
 
             {/* Interactive Canvas Area */}
             <div
@@ -761,19 +892,19 @@ export default function DocumentWorkspacePage() {
               className="absolute top-6 left-8 right-0 bottom-0 overflow-hidden cursor-crosshair bg-[#070709]"
             >
               {/* Grid */}
-              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(94,106,210,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(94,106,210,0.05)_1px,transparent_1px)] bg-[size:15px_15px] opacity-70" />
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(13,148,136,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(13,148,136,0.05)_1px,transparent_1px)] bg-[size:15px_15px] opacity-70" />
 
               <div className="absolute inset-0 p-8">
                 <div className="w-full h-full relative" id="drawing-content-wrapper">
                   {isCompareMode ? (
                     <>
-                      {activeVersion?.file_url && !activeVersion.file_url.includes('helix_auditorium_v1.jpg') && !activeVersion.file_url.includes('helix_facade_v1.jpg') && (
-                        <img src={activeVersion.file_url.startsWith('http') || activeVersion.file_url.startsWith('/') ? activeVersion.file_url : `${getApiUrl()}${activeVersion.file_url}`} alt="Drawing" className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+                      {activeVersion?.file_url && (
+                        <img key={`active-${activeVersion.id}-${imageKey}`} src={resolveImageSrc(activeVersion.file_url, true)} alt="Drawing" className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
                       )}
                       {renderCadLayers(activeVersion?.version_number || 'v1.1.0')}
                       <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}>
-                        {compareVersion?.file_url && !compareVersion.file_url.includes('helix_auditorium_v1.jpg') && !compareVersion.file_url.includes('helix_facade_v1.jpg') && (
-                          <img src={compareVersion.file_url.startsWith('http') || compareVersion.file_url.startsWith('/') ? compareVersion.file_url : `${getApiUrl()}${compareVersion.file_url}`} alt="Compare" className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+                        {compareVersion?.file_url && (
+                          <img key={`compare-${compareVersion.id}`} src={resolveImageSrc(compareVersion.file_url)} alt="Compare" className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
                         )}
                         {renderCadLayers(compareVersion?.version_number || 'v1.0.0')}
                       </div>
@@ -788,8 +919,8 @@ export default function DocumentWorkspacePage() {
                     </>
                   ) : (
                     <>
-                      {activeVersion?.file_url && !activeVersion.file_url.includes('helix_auditorium_v1.jpg') && !activeVersion.file_url.includes('helix_facade_v1.jpg') && (
-                        <img src={activeVersion.file_url.startsWith('http') || activeVersion.file_url.startsWith('/') ? activeVersion.file_url : `${getApiUrl()}${activeVersion.file_url}`} alt="Drawing" className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+                      {activeVersion?.file_url && (
+                        <img key={`active-${activeVersion.id}-${imageKey}`} src={resolveImageSrc(activeVersion.file_url, true)} alt="Drawing" className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
                       )}
                       {renderCadLayers(activeVersion?.version_number || 'v1.1.0')}
                     </>
@@ -845,11 +976,11 @@ export default function DocumentWorkspacePage() {
               </div>
 
               {/* Upload Empty State */}
-              {(!activeVersion?.file_url || activeVersion.file_url.includes('helix_auditorium_v1.jpg') || activeVersion.file_url.includes('helix_facade_v1.jpg')) && strokes.length === 0 && (
+              {!activeVersion?.file_url && strokes.length === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center p-8 z-20">
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full max-w-md border border-dashed border-white/[0.08] rounded-2xl p-8 flex flex-col items-center gap-4 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.03] transition-all group text-center"
+                    className="w-full max-w-md border border-dashed border-border rounded-2xl p-8 flex flex-col items-center gap-4 cursor-pointer hover:border-primary/40 hover:bg-primary/[0.03] transition-all group text-center bg-card/40 backdrop-blur-xs"
                   >
                     <div className="h-12 w-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary/15 transition-colors">
                       <Upload size={22} />
@@ -870,11 +1001,11 @@ export default function DocumentWorkspacePage() {
               {/* Crosshairs */}
               {hoverCoords && (
                 <>
-                  <div className="absolute left-0 right-0 pointer-events-none" style={{ top: `${hoverCoords.y}%`, height: '0.5px', background: 'rgba(94,106,210,0.3)' }} />
-                  <div className="absolute top-0 bottom-0 pointer-events-none" style={{ left: `${hoverCoords.x}%`, width: '0.5px', background: 'rgba(94,106,210,0.3)' }} />
+                  <div className="absolute left-0 right-0 pointer-events-none" style={{ top: `${hoverCoords.y}%`, height: '0.5px', background: 'rgba(13, 148, 136, 0.3)' }} />
+                  <div className="absolute top-0 bottom-0 pointer-events-none" style={{ left: `${hoverCoords.x}%`, width: '0.5px', background: 'rgba(13, 148, 136, 0.3)' }} />
                   <div
-                    className="absolute pointer-events-none z-30 px-1.5 py-0.5 rounded text-[8px] font-mono border border-border text-muted-foreground"
-                    style={{ left: `${hoverCoords.x + 2}%`, top: `${hoverCoords.y + 2}%`, background: 'rgba(13,13,16,0.92)' }}
+                    className="absolute pointer-events-none z-30 px-1.5 py-0.5 rounded text-[8px] font-mono border border-border text-foreground shadow-sm"
+                    style={{ left: `${hoverCoords.x + 2}%`, top: `${hoverCoords.y + 2}%`, backgroundColor: 'var(--card)' }}
                   >
                     {(hoverCoords.x * 0.5).toFixed(1)}m · {(hoverCoords.y * 0.3).toFixed(1)}m
                   </div>
@@ -898,14 +1029,77 @@ export default function DocumentWorkspacePage() {
                 </motion.div>
               )}
             </div>
+            {/* CAD Layer Manager */}
+            {isLayersPanelOpen ? (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                onPointerMove={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                className="absolute top-8 left-10 z-30 w-36 rounded-xl border border-border font-mono text-[8px] shadow-md bg-card/95 backdrop-blur-md"
+              >
+                <div className="flex items-center justify-between px-2.5 py-2 border-b border-border">
+                  <div className="flex items-center gap-1.5 select-none">
+                    <Layers size={9} className="text-primary" />
+                    <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Layers</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsLayersPanelOpen(false);
+                    }}
+                    title="Hide Layers Panel"
+                    className="p-0.5 rounded hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  >
+                    <EyeOff size={9} />
+                  </button>
+                </div>
+                <div className="p-1.5 space-y-px">
+                  {[
+                    { key: 'structural', label: 'Structural', color: 'bg-blue-500' },
+                    { key: 'hvac', label: 'HVAC', color: 'bg-emerald-500' },
+                    { key: 'fire', label: 'Fire Exit', color: 'bg-rose-500' },
+                    { key: 'electrical', label: 'Electrical', color: 'bg-amber-500' },
+                  ].map((layer) => (
+                    <button
+                      key={layer.key}
+                      onClick={() => setVisibleLayers(prev => ({ ...prev, [layer.key]: !prev[layer.key] }))}
+                      className={`flex items-center justify-between w-full px-2 py-1 rounded-lg transition-colors cursor-pointer ${visibleLayers[layer.key] ? 'text-foreground hover:bg-secondary/60' : 'text-muted-foreground/40 hover:bg-secondary/60'
+                        }`}
+                    >
+                      <span className="flex items-center gap-1.5 select-none">
+                        <span className={`w-1.5 h-1.5 rounded-full ${visibleLayers[layer.key] ? layer.color : 'bg-muted-foreground/20'}`} />
+                        {layer.label}
+                      </span>
+                      {visibleLayers[layer.key] ? <Eye size={9} /> : <EyeOff size={9} className="opacity-40" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsLayersPanelOpen(true);
+                }}
+                onPointerMove={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                title="Show Layers Panel"
+                className="absolute top-8 left-10 z-30 p-2 rounded-xl border border-border bg-card/95 backdrop-blur-md hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors shadow-sm"
+              >
+                <Layers size={12} className="text-primary" />
+              </button>
+            )}
           </div>
 
           {/* Upload confirm modal */}
           {uploadTypeConfirm && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setUploadTypeConfirm(null)} />
-              <div className="relative w-full max-w-sm rounded-2xl border border-border z-50 overflow-hidden"
-                style={{ background: 'rgba(17,17,19,0.95)', backdropFilter: 'blur(20px)', boxShadow: '0 24px 64px rgba(0,0,0,0.7)' }}>
+              <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setUploadTypeConfirm(null)} />
+              <div className="relative w-full max-w-sm rounded-2xl border border-border z-50 overflow-hidden bg-card/95 backdrop-blur-md shadow-2xl">
                 <div className="p-6 text-center space-y-4">
                   <div className="h-11 w-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto text-primary">
                     <Upload size={20} />
@@ -938,7 +1132,7 @@ export default function DocumentWorkspacePage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               className="p-4 rounded-2xl border border-primary/20 bg-card"
-              style={{ boxShadow: '0 0 0 1px rgba(94,106,210,0.1)' }}
+              style={{ boxShadow: '0 0 0 1px rgba(13, 148, 136, 0.1)' }}
             >
               <p className="text-[10px] font-mono font-bold text-muted-foreground mb-3 uppercase tracking-wider">
                 Propose revision · X:{clickCoords.x}% Y:{clickCoords.y}%
@@ -972,8 +1166,8 @@ export default function DocumentWorkspacePage() {
             >
               <div className="flex-1 min-w-0">
                 <span className={`inline-block text-[9px] uppercase font-bold px-2 py-0.5 rounded border mb-2 ${selectedChangePin.resolved
-                    ? 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15'
-                    : 'text-destructive bg-destructive/5 border-destructive/15'
+                  ? 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15'
+                  : 'text-destructive bg-destructive/5 border-destructive/15'
                   }`}>
                   {selectedChangePin.resolved ? 'Resolved' : 'Change requested'}
                 </span>
@@ -1016,8 +1210,8 @@ export default function DocumentWorkspacePage() {
                     <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">{v.changelog}</p>
                     <div className="flex items-center gap-1.5 mt-1.5">
                       <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 ${aiStatuses[v.id] === 'complete' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                          : aiStatuses[v.id] === 'unavailable' ? 'text-muted-foreground/40 bg-secondary border-border'
-                            : 'text-primary bg-primary/10 border-primary/20 animate-pulse'
+                        : aiStatuses[v.id] === 'unavailable' ? 'text-muted-foreground/40 bg-secondary border-border'
+                          : 'text-primary bg-primary/10 border-primary/20 animate-pulse'
                         }`}>
                         {aiStatuses[v.id] === 'complete' && <Check size={7} />}
                         AI: {aiStatuses[v.id] === 'complete' ? 'Ready' : aiStatuses[v.id] === 'unavailable' ? 'N/A' : 'Processing…'}
@@ -1172,8 +1366,8 @@ export default function DocumentWorkspacePage() {
                   onClick={handleApproveClick}
                   disabled={isApprovalButtonLocked}
                   className={`w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all ${isApprovalButtonLocked
-                      ? 'bg-secondary text-muted-foreground/40 border border-border cursor-not-allowed'
-                      : 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm'
+                    ? 'bg-secondary text-muted-foreground/40 border border-border cursor-not-allowed'
+                    : 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm'
                     }`}
                 >
                   <ShieldCheck size={13} />
@@ -1220,9 +1414,8 @@ export default function DocumentWorkspacePage() {
       {/* ── Task Tag Modal ── */}
       {showTagModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowTagModal(false)} />
-          <div className="relative w-full max-w-2xl rounded-2xl border border-border overflow-hidden z-10"
-            style={{ background: 'rgba(13,13,16,0.96)', backdropFilter: 'blur(20px)', boxShadow: '0 32px 80px rgba(0,0,0,0.8)' }}>
+          <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setShowTagModal(false)} />
+          <div className="relative w-full max-w-2xl rounded-2xl border border-border overflow-hidden z-10 bg-card/95 backdrop-blur-md shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <div>
                 <h3 className="text-xs font-bold text-foreground font-mono uppercase tracking-widest">Tag Affected Tasks</h3>
@@ -1257,7 +1450,7 @@ export default function DocumentWorkspacePage() {
                         <path key={t.id}
                           d={`M 0,128 C 35,128 45,${targetY} 80,${targetY}`}
                           fill="none"
-                          stroke={isTagged ? '#5e6ad2' : 'rgba(255,255,255,0.07)'}
+                          stroke={isTagged ? '#0D9488' : 'rgba(13, 148, 136, 0.08)'}
                           strokeWidth={isTagged ? 1.5 : 0.8}
                           className={isTagged ? 'animate-dash-flow' : ''}
                           style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
@@ -1311,11 +1504,10 @@ export default function DocumentWorkspacePage() {
       {/* ── Success Modal ── */}
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div className="relative w-full max-w-sm rounded-2xl border border-border z-10 overflow-hidden"
-            style={{ background: 'rgba(13,13,16,0.96)', backdropFilter: 'blur(20px)', boxShadow: '0 32px 80px rgba(0,0,0,0.8)' }}>
+          <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" />
+          <div className="relative w-full max-w-sm rounded-2xl border border-border z-10 overflow-hidden bg-card/95 backdrop-blur-md shadow-2xl">
             <div className="p-6 text-center space-y-4">
-              <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-emerald-400">
+              <div className="h-12 w-12 rounded-2xl bg-emerald-50 border border-emerald-200/50 flex items-center justify-center mx-auto text-emerald-600">
                 <ShieldCheck size={24} />
               </div>
               <div>
@@ -1342,48 +1534,63 @@ export default function DocumentWorkspacePage() {
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setIsAiPanelOpen(false)}
-              className="fixed inset-0 bg-black/50 z-40"
+              className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-40"
             />
             <motion.div
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 200 }}
-              className="fixed top-0 right-0 bottom-0 w-[380px] border-l border-border z-50 overflow-y-auto flex flex-col"
-              style={{ background: 'rgba(11,11,13,0.97)', backdropFilter: 'blur(20px)' }}
+              className="fixed top-0 right-0 bottom-0 w-[380px] border-l border-border z-50 overflow-y-auto flex flex-col bg-card/98 backdrop-blur-md shadow-2xl"
             >
               {/* Drawer Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="h-7 w-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-                    <Sparkles size={13} className="text-primary animate-pulse-slow" />
+                    <Sparkles size={15} className="text-primary animate-pulse-slow" />
                   </div>
                   <div>
-                    <h3 className="text-xs font-bold text-foreground font-mono uppercase tracking-widest">AI Analysis</h3>
-                    <p className="text-[9px] text-muted-foreground">{activeVersion?.version_number}</p>
+                    <h3 className="text-sm font-bold text-foreground font-mono uppercase tracking-widest">AI Analysis</h3>
+                    <p className="text-xs text-muted-foreground">{activeVersion?.version_number}</p>
                   </div>
                 </div>
                 <button onClick={() => setIsAiPanelOpen(false)}
                   className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground cursor-pointer transition-colors">
-                  <X size={14} />
+                  <X size={16} />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto p-5 space-y-6">
                 {/* Elements */}
                 <div className="space-y-3">
-                  <h4 className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground font-mono">Detected Elements</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground font-mono">Detected Elements</h4>
                   {elementsLoading ? (
                     <div className="space-y-2">
                       {[3, 2, 4].map((w, i) => (
                         <div key={i} className={`h-5 bg-secondary/60 rounded-lg animate-pulse`} style={{ width: `${w * 25}%` }} />
                       ))}
                     </div>
+                  ) : aiStatuses[activeVersion?.id || ''] === 'processing' ? (
+                    <div className="flex flex-col items-center gap-3 py-10 border border-primary/20 rounded-xl bg-primary/5">
+                      <Sparkles size={24} className="text-primary animate-pulse" />
+                      <div className="text-center space-y-1">
+                        <p className="text-sm font-bold text-foreground">AI is analyzing drawing...</p>
+                        <p className="text-xs text-muted-foreground mt-1">Extracting structural layouts and coordinates</p>
+                      </div>
+                      <div className="w-2/3 h-1 bg-secondary rounded-full overflow-hidden">
+                        <motion.div 
+                          className="h-full bg-primary"
+                          initial={{ width: 0 }}
+                          animate={{ width: '100%' }}
+                          transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
+                        />
+                      </div>
+                    </div>
                   ) : drawingElements.length === 0 ? (
                     <div className="flex flex-col items-center gap-3 py-8 border border-border/40 rounded-xl bg-secondary/10">
-                      <HelpCircle size={20} className="text-muted-foreground/30" />
+                      <HelpCircle size={22} className="text-muted-foreground/30" />
                       <p className="text-xs text-muted-foreground/50">No elements detected yet.</p>
-                      <button onClick={() => fetchAiData(activeVersion?.id || '')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-secondary hover:bg-muted text-muted-foreground hover:text-foreground text-[10px] font-semibold cursor-pointer transition-colors">
-                        <RefreshCcw size={10} /> Refresh
+                      <button onClick={() => activeVersion && triggerAiAnalysis(activeVersion.id)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold cursor-pointer transition-colors">
+                        <Sparkles size={12} /> Analyze Now
                       </button>
                     </div>
                   ) : (
@@ -1391,16 +1598,16 @@ export default function DocumentWorkspacePage() {
                       <div className="flex flex-wrap gap-1.5">
                         {Object.entries(drawingElements.reduce((acc, el) => { acc[el.element_type] = (acc[el.element_type] || 0) + 1; return acc; }, {} as Record<string, number>))
                           .map(([type, count]) => (
-                            <span key={type} className="text-[9px] font-mono font-bold bg-secondary border border-border/60 px-2 py-0.5 rounded text-muted-foreground uppercase">
+                            <span key={type} className="text-[10px] font-mono font-bold bg-secondary border border-border/60 px-2 py-0.5 rounded text-muted-foreground uppercase">
                               {type.replace('_', ' ')} ({count as number})
                             </span>
                           ))}
                       </div>
                       <div className="max-h-40 overflow-y-auto space-y-1 border border-border/40 rounded-xl p-2.5 bg-secondary/10">
                         {drawingElements.map((el) => (
-                          <div key={el.id} className="flex justify-between items-center text-[10px] text-muted-foreground">
+                          <div key={el.id} className="flex justify-between items-center text-xs text-muted-foreground">
                             <span className="truncate pr-4">· {el.label}</span>
-                            <span className="font-mono text-primary font-bold flex-shrink-0">{(el.confidence_score * 100).toFixed(0)}%</span>
+                            <span className="font-mono text-primary font-bold flex-shrink-0 text-xs">{(el.confidence_score * 100).toFixed(0)}%</span>
                           </div>
                         ))}
                       </div>
@@ -1410,41 +1617,45 @@ export default function DocumentWorkspacePage() {
 
                 {/* Diff Log */}
                 <div className="space-y-3 pt-4 border-t border-border">
-                  <h4 className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground font-mono">Version Delta</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground font-mono">Version Delta</h4>
                   {diffLoading ? (
                     <div className="h-20 bg-secondary/40 rounded-xl animate-pulse" />
+                  ) : aiStatuses[activeVersion?.id || ''] === 'processing' ? (
+                    <div className="h-20 border border-border/40 rounded-xl flex items-center justify-center bg-secondary/5">
+                      <p className="text-xs text-muted-foreground font-mono animate-pulse">Calculating deltas...</p>
+                    </div>
                   ) : !diffLog ? (
                     <p className="text-muted-foreground/40 text-xs text-center py-4">No diff generated.</p>
                   ) : (
                     <div className="space-y-3 text-xs">
                       {diffLog.elements_added?.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[8px] uppercase font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded inline-block">Added</span>
+                          <span className="text-[10px] uppercase font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/50 px-2 py-0.5 rounded inline-block font-mono">Added</span>
                           <div className="pl-1 space-y-0.5">
-                            {diffLog.elements_added.map((item: string, i: number) => <div key={i} className="text-[10px] text-muted-foreground">· {item}</div>)}
+                            {diffLog.elements_added.map((item: string, i: number) => <div key={i} className="text-xs text-muted-foreground font-medium">· {item}</div>)}
                           </div>
                         </div>
                       )}
                       {diffLog.elements_removed?.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[8px] uppercase font-bold text-destructive bg-destructive/10 border border-destructive/20 px-2 py-0.5 rounded inline-block">Removed</span>
+                          <span className="text-[10px] uppercase font-bold text-destructive bg-destructive/5 border border-destructive/15 px-2 py-0.5 rounded inline-block font-mono">Removed</span>
                           <div className="pl-1 space-y-0.5">
-                            {diffLog.elements_removed.map((item: string, i: number) => <div key={i} className="text-[10px] text-muted-foreground">· {item}</div>)}
+                            {diffLog.elements_removed.map((item: string, i: number) => <div key={i} className="text-xs text-muted-foreground font-medium">· {item}</div>)}
                           </div>
                         </div>
                       )}
                       {diffLog.elements_modified?.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[8px] uppercase font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded inline-block">Modified</span>
+                          <span className="text-[10px] uppercase font-bold text-amber-700 bg-amber-50 border border-amber-200/50 px-2 py-0.5 rounded inline-block font-mono">Modified</span>
                           <div className="pl-1 space-y-0.5">
-                            {diffLog.elements_modified.map((item: string, i: number) => <div key={i} className="text-[10px] text-muted-foreground">· {item}</div>)}
+                            {diffLog.elements_modified.map((item: string, i: number) => <div key={i} className="text-xs text-muted-foreground font-medium">· {item}</div>)}
                           </div>
                         </div>
                       )}
                       {diffLog.parsed_summary && (
                         <div className="pt-2 border-t border-border">
-                          <p className="text-[9px] font-bold text-muted-foreground/60 uppercase font-mono mb-1">Summary</p>
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">{diffLog.parsed_summary}</p>
+                          <p className="text-xs font-bold text-muted-foreground/60 uppercase font-mono mb-1">Summary</p>
+                          <p className="text-xs text-muted-foreground leading-relaxed">{diffLog.parsed_summary}</p>
                         </div>
                       )}
                     </div>
@@ -1454,8 +1665,8 @@ export default function DocumentWorkspacePage() {
                 {/* Affected Tasks */}
                 <div className="space-y-3 pt-4 border-t border-border">
                   <div>
-                    <h4 className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground font-mono">Possibly Affected Tasks</h4>
-                    <span className="text-[8px] text-muted-foreground/40 font-mono">AI suggestions — not confirmed</span>
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground font-mono">Possibly Affected Tasks</h4>
+                    <span className="text-[10px] text-muted-foreground/40 font-mono">AI suggestions — not confirmed</span>
                   </div>
                   {diffLoading ? (
                     <div className="space-y-2">
@@ -1471,12 +1682,12 @@ export default function DocumentWorkspacePage() {
                         return (
                           <div key={idx} className="p-3 rounded-xl border border-border/40 bg-secondary/20 hover:bg-secondary/30 transition-colors space-y-1">
                             <div className="flex justify-between items-start gap-2">
-                              <p className="text-[10px] font-semibold text-foreground truncate flex-1">{resolvedTask?.title || `Task ${task.task_id.slice(0, 8)}`}</p>
-                              <span className="text-[8px] font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded flex-shrink-0">
+                              <p className="text-xs font-semibold text-foreground truncate flex-1">{resolvedTask?.title || `Task ${task.task_id.slice(0, 8)}`}</p>
+                              <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded flex-shrink-0">
                                 {(task.confidence * 100).toFixed(0)}%
                               </span>
                             </div>
-                            <p className="text-[10px] text-muted-foreground leading-tight">{task.reason}</p>
+                            <p className="text-xs text-muted-foreground leading-tight">{task.reason}</p>
                           </div>
                         );
                       })}

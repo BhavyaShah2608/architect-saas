@@ -4,9 +4,9 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useDBStore } from '../../../store/dbStore';
 import { useAuthStore } from '../../../store/authStore';
-import { 
-  FolderKanban, Plus, Clock, Search, ChevronRight, 
-  CheckCircle2, Folder, Calendar 
+import {
+  FolderKanban, Plus, Clock, Search, ChevronRight,
+  CheckCircle2, Folder, Calendar
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -25,8 +25,8 @@ export default function ProjectsPage() {
 
   // Filters
   const filteredProjects = projects.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || 
-                          p.description.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
+      p.description.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' ? true : p.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -111,11 +111,10 @@ export default function ProjectsPage() {
             <button
               key={filter}
               onClick={() => setStatusFilter(filter)}
-              className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                statusFilter === filter
+              className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${statusFilter === filter
                   ? 'bg-card text-foreground shadow-xs border border-border/50'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+                }`}
             >
               {filter}
             </button>
@@ -138,7 +137,7 @@ export default function ProjectsPage() {
 
             // Find team members
             const team = useDBStore.getState().teams.find(t => t.project_id === p.id);
-            const members = team 
+            const members = team
               ? teamMembers.filter(tm => tm.team_id === team.id)
               : [];
 

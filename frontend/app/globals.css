@@ -3,8 +3,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Fira Code', 'Geist Mono', monospace;
 
   --color-border: var(--border);
   --color-input: var(--input);
@@ -30,166 +30,115 @@
 }
 
 :root {
-  --background: #0a0a0b;
-  /* Near-black neutral, like Linear/Vercel */
-  --foreground: #ededef;
-  /* Soft off-white, not pure white */
+  /* Backgrounds */
+  --background: #FAFAFA;
+  --foreground: #0F0F11;
 
-  --card: #111113;
-  /* Barely-lifted surface */
-  --card-foreground: #ededef;
+  --card: #FFFFFF;
+  --card-foreground: #0F0F11;
 
-  --popover: #131316;
-  --popover-foreground: #ededef;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F0F11;
 
-  --primary: #5e6ad2;
-  /* Single restrained indigo accent (Linear-esque) */
-  --primary-foreground: #ffffff;
+  /* Primary: Teal */
+  --primary: #0D9488;
+  --primary-foreground: #FFFFFF;
 
-  --secondary: #1c1c1f;
-  /* Neutral elevated surface, no hue */
-  --secondary-foreground: #ededef;
+  /* Secondary surfaces */
+  --secondary: #F4F4F5;
+  --secondary-foreground: #0F0F11;
 
-  --muted: #18181b;
-  --muted-foreground: #8b8b93;
-  /* Desaturated gray, ~4.6:1 on bg */
+  /* Muted */
+  --muted: #F4F4F5;
+  --muted-foreground: #71717A;
 
-  --accent: #1a1c2e;
-  /* Faint indigo-tinted surface for hover/active */
-  --accent-foreground: #a3acf0;
+  /* Accent — soft teal tint */
+  --accent: #F0FDFA;
+  --accent-foreground: #0F766E;
 
-  --destructive: #e5484d;
-  /* Muted red, not neon */
-  --destructive-foreground: #ffffff;
+  /* Destructive */
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
 
-  --border: rgba(255, 255, 255, 0.08);
-  /* Quiet hairline */
-  --input: rgba(255, 255, 255, 0.09);
-  --ring: #5e6ad2;
+  /* Borders & Inputs */
+  --border: #E4E4E7;
+  --input: #E4E4E7;
+  --ring: #0D9488;
 
-  --radius: 0.75rem;
-
-  --glass-bg: rgba(17, 17, 19, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+  --radius: 0.625rem;
 }
 
-/* Base Body - flat neutral, no loud gradients */
+/* Base HTML & Body */
+html {
+  font-size: 110%;
+}
 body {
   background-color: var(--background);
-  background-image:
-    radial-gradient(ellipse 50% 40% at 50% 0%, rgba(94, 106, 210, 0.06), transparent 60%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: auto, 32px 32px, 32px 32px;
   color: var(--foreground);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-weight: 400;
+  font-size: 15.4px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
-/* Double-Border Technical Drawing Style */
-.border-draft {
-  position: relative;
-  border: 1px solid var(--border);
-}
-
-.border-draft::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border: 1px solid var(--border);
-  opacity: 0.35;
-  pointer-events: none;
-  border-radius: inherit;
-}
-
-/* Glassmorphism Utility Classes */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-}
-
-/* Scrollbar Customization */
+/* Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: #D4D4D8;
   border-radius: 9999px;
 }
+::-webkit-scrollbar-thumb:hover { background: #A1A1AA; }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
-}
-
-/* CAD HUD/Title Block layout table styling */
+/* CAD title block */
 .cad-title-block {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   font-size: 9px;
   font-family: monospace;
 }
-
 .cad-title-cell {
   border: 0.5px solid var(--border);
   padding: 4px;
 }
 
-/* Technical drawing crosshair line indicator */
+/* Crosshair lines */
 .crosshair-line-h {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 0; right: 0;
   height: 0.5px;
-  background-color: rgba(94, 106, 210, 0.3);
+  background-color: rgba(13, 148, 136, 0.15);
   pointer-events: none;
   z-index: 5;
 }
-
 .crosshair-line-v {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 0; bottom: 0;
   width: 0.5px;
-  background-color: rgba(94, 106, 210, 0.3);
+  background-color: rgba(13, 148, 136, 0.15);
   pointer-events: none;
   z-index: 5;
 }
 
-/* Custom animations */
+/* Pulse animation */
 @keyframes pulse-slow {
-
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-
-  50% {
-    opacity: 0.4;
-  }
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.35; }
 }
-
 .animate-pulse-slow {
-  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: pulse-slow 2.5s ease-in-out infinite;
 }
 
-/* Technical SVG connector wire dash flow */
+/* Dash flow */
 @keyframes dash-flow {
-  to {
-    stroke-dashoffset: -20;
-  }
+  to { stroke-dashoffset: -20; }
 }
-
 .animate-dash-flow {
   stroke-dasharray: 4, 4;
   animation: dash-flow 0.8s linear infinite;

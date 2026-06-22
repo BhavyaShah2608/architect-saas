@@ -7,6 +7,11 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const activeAnalyses = new Set();
+// Cooldown: version_id -> timestamp of last pipeline trigger attempt (prevent spam re-triggering)
+const analysisLastTriggered = new Map();
+const TRIGGER_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes between auto-trigger attempts
+
 // Helper to resolve physical file path in developer environment
 function resolveFilePath(fileUrl) {
   if (!fileUrl) return null;
@@ -44,27 +49,94 @@ const getGeminiClient = () => {
   return new GoogleGenerativeAI(apiKey);
 };
 
+// Retry helper with exponential backoff for transient 503/429 errors
+const withRetry = async (fn, maxAttempts = 3, label = 'Gemini call') => {
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      const isRetryable = err.message?.includes('503') || err.message?.includes('429') ||
+        err.message?.includes('overloaded') || err.message?.includes('high demand') ||
+        err.message?.includes('Service Unavailable') || err.message?.includes('Too Many Requests');
+      if (!isRetryable || attempt === maxAttempts) throw err;
+      const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500; // 2s, 4s, 8s
+      console.warn(`[AI Pipeline] ${label} attempt ${attempt} failed (${err.message?.split('\n')[0]}). Retrying in ${Math.round(delay)}ms...`);
+      await new Promise(r => setTimeout(r, delay));
+    }
+  }
+  throw lastError;
+};
+
+
+
 // Asynchronous Background AI Analysis Pipeline
 export const runAiAnalysisPipeline = async (version) => {
-  const genAI = getGeminiClient();
-  if (!genAI) {
-    console.warn("AI Pipeline Aborted: Missing Gemini API Key.");
+  const versionId = version.id;
+  if (activeAnalyses.has(versionId)) {
+    console.log(`[AI Pipeline] Analysis already in progress for version: ${versionId}`);
     return;
   }
+  activeAnalyses.add(versionId);
 
-  const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
-  const model = genAI.getGenerativeModel({ model: modelName });
-  
-  const docId = version.document_id;
-  const versionId = version.id;
-  const fileUrl = version.file_url;
-  
-  console.log(`[AI Pipeline] Starting background analysis for version ${version.revision_number} of doc ${docId}`);
+  try {
+    // Proactively clean up existing elements and diffs for this version to ensure a fresh, clean run
+    console.log(`[AI Pipeline] Clearing old analysis records for version: ${versionId}`);
+    await supabase.from('drawing_elements').delete().eq('version_id', versionId);
+    await supabase.from('ai_diff_log').delete().eq('to_version_id', versionId);
 
-  let drawingElements = [];
-  let step1Raw = '';
+    const genAI = getGeminiClient();
+    if (!genAI) {
+      console.warn("AI Pipeline Aborted: Missing Gemini API Key.");
+      return;
+    }
+
+    // Model fallback chain — try the configured model first, then fallbacks
+    const primaryModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+    const modelFallbackChain = [
+      primaryModel,
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-flash',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite',
+    ].filter((m, i, arr) => arr.indexOf(m) === i); // deduplicate
+
+    // Returns a model that can respond, or throws if all are exhausted
+    const getWorkingModel = async (imagePart, prompt) => {
+      let lastError;
+      for (const mName of modelFallbackChain) {
+        try {
+          const m = genAI.getGenerativeModel({ model: mName });
+          // Quick probe — a cheap text-only call to check quota/availability
+          await m.generateContent(['Reply with the single word: ok']);
+          console.log(`[AI Pipeline] Using model: ${mName}`);
+          return { model: m, modelName: mName };
+        } catch (err) {
+          const isTransient = err.message?.includes('503') || err.message?.includes('429') ||
+            err.message?.includes('overloaded') || err.message?.includes('high demand') ||
+            err.message?.includes('quota') || err.message?.includes('Too Many Requests') ||
+            err.message?.includes('Service Unavailable');
+          console.warn(`[AI Pipeline] Model ${mName} unavailable (${err.message?.split('\n')[0]})`);
+          lastError = err;
+          if (!isTransient) throw err; // Non-transient error (404, auth) — bail immediately
+        }
+      }
+      throw lastError || new Error('All models in fallback chain exhausted');
+    };
+    
+    const docId = version.document_id;
+    const fileUrl = version.file_url;
+    
+    console.log(`[AI Pipeline] Starting background analysis for version ${version.revision_number} of doc ${docId}`);
+
+
+
+    let drawingElements = [];
+    let step1Raw = '';
 
   // --- STEP 1: ELEMENT EXTRACTION (VISION MODEL) ---
+  let model = null, modelName = primaryModel;
   try {
     const resolvedPath = resolveFilePath(fileUrl);
     if (!resolvedPath) {
@@ -72,12 +144,19 @@ export const runAiAnalysisPipeline = async (version) => {
     }
 
     const imageBuffer = fs.readFileSync(resolvedPath);
+    const ext = path.extname(resolvedPath).toLowerCase();
+    const mimeType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
     const imagePart = {
       inlineData: {
         data: imageBuffer.toString("base64"),
-        mimeType: "image/jpeg"
+        mimeType
       }
     };
+
+    // Find first available model via probe, then use it for vision
+    const { model: workingModel, modelName: workingModelName } = await getWorkingModel();
+    model = workingModel;
+    modelName = workingModelName;
 
     const step1Prompt = `You are analyzing an architectural floor plan drawing.
 
@@ -91,12 +170,14 @@ For each element return a JSON array. Each item must have:
 Return ONLY a valid JSON array. No explanation, no markdown, no preamble.
 Example: [{"element_type":"column","label":"Load-bearing column at Grid B2","confidence":0.95}]`;
 
-    const response = await model.generateContent([
-      step1Prompt,
-      imagePart
-    ], {
-      generationConfig: { responseMimeType: "application/json" }
-    });
+    const response = await withRetry(
+      () => model.generateContent([step1Prompt, imagePart], {
+        generationConfig: { responseMimeType: "application/json" }
+      }),
+      3,
+      'Step 1 Element Extraction'
+    );
+
 
     step1Raw = response.response.text();
     const cleanedJson = step1Raw.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
@@ -211,9 +292,13 @@ Return a JSON object with this exact shape:
 
 Return ONLY valid JSON. No markdown, no explanation.`;
 
-      const step2Response = await model.generateContent([step2Prompt], {
-        generationConfig: { responseMimeType: "application/json" }
-      });
+      const step2Response = await withRetry(
+        () => model.generateContent([step2Prompt], {
+          generationConfig: { responseMimeType: "application/json" }
+        }),
+        3,
+        'Step 2 Diff Comparison'
+      );
 
       step2Raw = step2Response.response.text();
       const cleanedJson2 = step2Raw.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
@@ -280,9 +365,13 @@ If no tasks are affected return an empty array [].
 
 Return ONLY a valid JSON array. No markdown, no explanation.`;
 
-      const step3Response = await model.generateContent([step3Prompt], {
-        generationConfig: { responseMimeType: "application/json" }
-      });
+      const step3Response = await withRetry(
+        () => model.generateContent([step3Prompt], {
+          generationConfig: { responseMimeType: "application/json" }
+        }),
+        3,
+        'Step 3 Task Suggestions'
+      );
 
       step3Raw = step3Response.response.text();
       const cleanedJson3 = step3Raw.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
@@ -318,6 +407,9 @@ Return ONLY a valid JSON array. No markdown, no explanation.`;
   } catch (err) {
     console.error("[AI Pipeline] Failed to write to ai_diff_log:", err.message);
   }
+} finally {
+  activeAnalyses.delete(versionId);
+}
 };
 
 // API: Get elements list for a version
@@ -331,7 +423,62 @@ export const getDrawingElements = async (req, res, next) => {
       .eq('version_id', version_id);
 
     if (error) throw new Error(error.message || JSON.stringify(error));
-    res.status(200).json({ status: "success", success: true, data });
+
+    // If no elements exist and we haven't already run the analysis, run it in background
+    if ((!data || data.length === 0) && !activeAnalyses.has(version_id)) {
+      // Check cooldown — don't re-trigger if we tried recently
+      const lastTriggered = analysisLastTriggered.get(version_id);
+      if (lastTriggered && Date.now() - lastTriggered < TRIGGER_COOLDOWN_MS) {
+        return res.status(200).json({ status: "success", success: true, data: [], is_processing: false });
+      }
+
+      // Check if we already attempted analysis by checking ai_diff_log
+      const { data: existingDiff } = await supabase
+        .from('ai_diff_log')
+        .select('id, parsed_summary')
+        .eq('to_version_id', version_id)
+        .limit(1);
+
+      const hasFailed = existingDiff && existingDiff.length > 0 && 
+        (existingDiff[0].parsed_summary?.includes('Extraction error') || 
+         existingDiff[0].parsed_summary?.includes('unavailable') ||
+         existingDiff[0].parsed_summary?.includes('error:'));
+
+      if (!existingDiff || existingDiff.length === 0 || hasFailed) {
+        if (hasFailed) {
+          console.log(`[getDrawingElements] Retrying failed AI analysis for version: ${version_id}. Deleting old error diff log.`);
+          await supabase
+            .from('ai_diff_log')
+            .delete()
+            .eq('id', existingDiff[0].id);
+        }
+        // Fetch version details
+        const { data: version, error: verErr } = await supabase
+          .from('doc_versions')
+          .select('*')
+          .eq('id', version_id)
+          .single();
+
+        if (!verErr && version) {
+          // Fetch the document details to supply project_id
+          const { data: docObj, error: docErr } = await supabase
+            .from('documents')
+            .select('project_id')
+            .eq('id', version.document_id)
+            .single();
+
+          if (!docErr && docObj) {
+            const pipelinePayload = { ...version, project_id: docObj.project_id };
+            console.log(`[getDrawingElements] Proactively starting background AI analysis for version: ${version_id}`);
+            runAiAnalysisPipeline(pipelinePayload).catch(err => {
+              console.error("[AI Pipeline] Background trigger pipeline error:", err);
+            });
+          }
+        }
+      }
+    }
+
+    res.status(200).json({ status: "success", success: true, data, is_processing: activeAnalyses.has(version_id) });
   } catch (err) {
     next(err);
   }
@@ -395,6 +542,51 @@ export const getLatestDiff = async (req, res, next) => {
         model_used: diff.model_used
       }
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// API: Manually trigger/re-trigger AI analysis for a version
+export const triggerAnalysis = async (req, res, next) => {
+  try {
+    const { version_id } = req.params;
+    console.log(`[triggerAnalysis] Manual trigger requested for version: ${version_id}`);
+
+    if (activeAnalyses.has(version_id)) {
+      return res.status(200).json({ status: 'success', success: true, message: 'Analysis already in progress', is_processing: true });
+    }
+
+    // Delete any existing error/stale diff logs for this version to allow a fresh run
+    await supabase.from('ai_diff_log').delete().eq('to_version_id', version_id);
+    await supabase.from('drawing_elements').delete().eq('version_id', version_id);
+
+    const { data: version, error: verErr } = await supabase
+      .from('doc_versions')
+      .select('*')
+      .eq('id', version_id)
+      .single();
+
+    if (verErr || !version) {
+      return res.status(404).json({ status: 'error', message: 'Version not found' });
+    }
+
+    const { data: docObj, error: docErr } = await supabase
+      .from('documents')
+      .select('project_id')
+      .eq('id', version.document_id)
+      .single();
+
+    if (docErr || !docObj) {
+      return res.status(404).json({ status: 'error', message: 'Document not found' });
+    }
+
+    const pipelinePayload = { ...version, project_id: docObj.project_id };
+    runAiAnalysisPipeline(pipelinePayload).catch(err => {
+      console.error('[AI Pipeline] Manually-triggered pipeline error:', err);
+    });
+
+    res.status(200).json({ status: 'success', success: true, message: 'AI analysis started', is_processing: true });
   } catch (err) {
     next(err);
   }

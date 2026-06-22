@@ -6,8 +6,9 @@ import { useAuthStore } from '../../../store/authStore';
 import { useThemeStore } from '../../../store/themeStore';
 import { 
   Settings as SettingsIcon, ShieldAlert, RefreshCcw, 
-  Database, Sun, Users, Shield, Loader2, Check
+  Database, Sun, Users, Shield, Loader2, Check, ChevronDown
 } from 'lucide-react';
+import CustomSelect from '../../../components/CustomSelect';
 
 export default function SettingsPage() {
   const { currentRole, currentUser, allUsers, updateUserRole } = useAuthStore();
@@ -103,17 +104,18 @@ export default function SettingsPage() {
                           <span className="text-[9px] text-amber-400 font-mono font-bold uppercase">(Cannot modify own role)</span>
                         </div>
                       ) : (
-                        <select
+                        <CustomSelect
                           value={user.role}
-                          onChange={(e) => handleRoleChange(user.id, e.target.value as any)}
+                          onChange={(value) => handleRoleChange(user.id, value as any)}
                           disabled={updatingUserId === user.id}
-                          className="text-xs font-bold bg-secondary border border-border rounded-lg px-2.5 py-1 hover:bg-muted focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer text-foreground disabled:opacity-55"
-                        >
-                          <option value="admin" className="bg-card text-foreground">ADMIN</option>
-                          <option value="principal" className="bg-card text-foreground">PRINCIPAL</option>
-                          <option value="senior" className="bg-card text-foreground">SENIOR</option>
-                          <option value="junior" className="bg-card text-foreground">JUNIOR</option>
-                        </select>
+                          options={[
+                            { value: 'admin', label: 'ADMIN' },
+                            { value: 'principal', label: 'PRINCIPAL' },
+                            { value: 'senior', label: 'SENIOR' },
+                            { value: 'junior', label: 'JUNIOR' },
+                          ]}
+                          className="w-36"
+                        />
                       )}
                     </td>
                     <td className="p-3.5 text-right">
@@ -218,7 +220,7 @@ export default function SettingsPage() {
                 <span className="block text-[9px] uppercase text-muted-foreground font-mono">Audit Logs</span>
                 <span className="block mt-0.5 font-bold text-foreground">{db.auditLogs.length}</span>
               </div>
-              <Database size={16} className="text-violet-400" />
+              <Database size={16} className="text-primary" />
             </div>
 
             <div className="p-3 bg-secondary border border-border rounded-xl flex items-center justify-between">

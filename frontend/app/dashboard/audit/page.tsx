@@ -5,6 +5,7 @@ import { useDBStore } from '../../../store/dbStore';
 import { useAuthStore } from '../../../store/authStore';
 import { ShieldCheck, Calendar, Search, FileCode, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import CustomSelect from '../../../components/CustomSelect';
 
 export default function AuditTrailPage() {
   const { currentRole } = useAuthStore();
@@ -58,16 +59,15 @@ export default function AuditTrailPage() {
         </div>
 
         {/* Action Filter */}
-        <select
+        <CustomSelect
           value={filterAction}
-          onChange={(e) => { setFilterAction(e.target.value); setVisibleCount(5); }}
-          className="bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
-        >
-          <option value="all" className="bg-card text-foreground">All Actions</option>
-          {uniqueActions.map(act => (
-            <option key={act} value={act} className="bg-card text-foreground">{act}</option>
-          ))}
-        </select>
+          onChange={(value) => { setFilterAction(value); setVisibleCount(5); }}
+          options={[
+            { value: 'all', label: 'All Actions' },
+            ...uniqueActions.map(act => ({ value: act, label: act }))
+          ]}
+          className="w-full sm:w-48"
+        />
       </div>
 
       {/* Ledger Board */}
