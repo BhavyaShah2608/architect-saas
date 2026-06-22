@@ -94,7 +94,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   currentRole: null,
   allUsers: DEFAULT_SANDBOX_USERS,
   isInitialized: false,
-  isSandboxMode: typeof window !== 'undefined' && localStorage.getItem('use_sandbox_mode') === 'true',
+  isSandboxMode: false,
 
   login: (userId: string) => {
     const user = get().allUsers.find((u) => u.id === userId) || null;
@@ -222,7 +222,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialize: async () => {
     if (get().isInitialized) return;
 
-    if (get().isSandboxMode) {
+    const sandboxEnabled = typeof window !== 'undefined' && localStorage.getItem('use_sandbox_mode') === 'true';
+    set({ isSandboxMode: sandboxEnabled });
+
+    if (sandboxEnabled) {
       set({ allUsers: DEFAULT_SANDBOX_USERS });
       const storedUserId = localStorage.getItem('auth_user_id');
       if (storedUserId) {
@@ -252,10 +255,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } else {
         console.error("Backend auth initialize error status:", res.status);
         set({ allUsers: DEFAULT_SANDBOX_USERS });
+        const storedUserId = localStorage.getItem('auth_user_id');
+        if (storedUserId) {
+          const user = DEFAULT_SANDBOX_USERS.find((u: User) => u.id === storedUserId);
+          if (user) {
+            set({ currentUser: user, currentRole: user.role });
+          }
+        }
       }
     } catch (e) {
       console.error("Failed to initialize auth from Backend, falling back to Sandbox users:", e);
       set({ allUsers: DEFAULT_SANDBOX_USERS });
+      const storedUserId = localStorage.getItem('auth_user_id');
+      if (storedUserId) {
+        const user = DEFAULT_SANDBOX_USERS.find((u: User) => u.id === storedUserId);
+        if (user) {
+          set({ currentUser: user, currentRole: user.role });
+        }
+      }
     } finally {
       set({ isInitialized: true });
     }

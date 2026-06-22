@@ -20,10 +20,10 @@ export default function RootPage() {
 
   // Loading skeleton during redirect evaluation
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-950 text-white">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#06080f] text-foreground">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-slate-400 text-xs font-mono tracking-wider uppercase animate-pulse">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+        <p className="text-muted-foreground text-xs font-mono tracking-wider uppercase animate-pulse motion-reduce:animate-none">
           Verifying Workspace Session...
         </p>
       </div>

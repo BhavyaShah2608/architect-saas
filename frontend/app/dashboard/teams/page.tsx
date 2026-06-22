@@ -30,10 +30,10 @@ export default function TeamsPage() {
 
   const getRoleColor = (role: string) => {
     switch (role) {
-      case 'principal': return 'text-amber-700 bg-amber-50 border-amber-200';
-      case 'senior': return 'text-indigo-700 bg-indigo-50 border-indigo-200';
-      case 'junior': return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-      default: return 'text-slate-600 bg-slate-50 border-slate-200';
+      case 'principal': return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+      case 'senior': return 'text-primary bg-primary/10 border-primary/20';
+      case 'junior': return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+      default: return 'text-muted-foreground bg-secondary border-border';
     }
   };
 
@@ -43,16 +43,16 @@ export default function TeamsPage() {
     const taskCount = userTasks.length;
 
     let rating: 'Underloaded' | 'Balanced' | 'Overloaded' = 'Balanced';
-    let color = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    let color = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
     if (taskCount === 0) {
       rating = 'Underloaded';
-      color = 'bg-slate-50 text-slate-650 border-slate-200';
+      color = 'bg-secondary text-muted-foreground border-border';
     } else if (taskCount >= 3) {
       rating = 'Overloaded';
-      color = 'bg-rose-50 text-rose-700 border-rose-200';
+      color = 'bg-destructive/10 text-destructive border-destructive/20';
     } else {
       rating = 'Balanced';
-      color = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      color = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
     }
 
     return { taskCount, rating, color };
@@ -82,10 +82,10 @@ export default function TeamsPage() {
   return (
     <div className="space-y-8 select-none font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 font-mono uppercase">Studio Teams & Workloads</h1>
-          <p className="text-slate-500 text-sm">
+          <h1 className="text-xl font-bold tracking-tight text-foreground font-mono uppercase">Studio Teams & Workloads</h1>
+          <p className="text-muted-foreground text-xs mt-1">
             Monitor workloads, task balance, and crew assignments across projects.
           </p>
         </div>
@@ -93,7 +93,7 @@ export default function TeamsPage() {
         {(currentRole === 'principal' || currentRole === 'admin') && (
           <button
             onClick={() => setShowCreateTeamModal(true)}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-blue-700 active:bg-blue-800 transition-all shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90 transition-all shadow-sm cursor-pointer"
           >
             <Plus size={14} />
             <span>Create Team</span>
@@ -124,7 +124,7 @@ export default function TeamsPage() {
                       {u.avatar_url ? (
                         <img src={u.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover border border-white/5" />
                       ) : (
-                        <div className="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold">{u.name[0]}</div>
+                        <div className="h-8 w-8 rounded-full bg-secondary border border-border flex items-center justify-center text-xs font-bold text-muted-foreground">{u.name[0]}</div>
                       )}
                       <div>
                         <h4 className="text-xs font-bold text-foreground">{u.name}</h4>
@@ -150,7 +150,7 @@ export default function TeamsPage() {
                     <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
                       <div 
                         className={`h-full rounded-full ${
-                          rating === 'Overloaded' ? 'bg-rose-500' : rating === 'Underloaded' ? 'bg-slate-400' : 'bg-emerald-500'
+                          rating === 'Overloaded' ? 'bg-rose-500' : rating === 'Underloaded' ? 'bg-muted' : 'bg-emerald-500'
                         }`}
                         style={{ width: `${Math.min(taskCount * 33.3, 100)}%` }}
                       />
@@ -182,11 +182,11 @@ export default function TeamsPage() {
                         <ChevronRight size={12} />
                       </Link>
                     ) : (
-                      <span className="text-xs text-slate-500 block mt-1">Unassigned project</span>
+                      <span className="text-xs text-muted-foreground block mt-1">Unassigned project</span>
                     )}
                   </div>
 
-                  <span className="text-[10px] font-mono font-bold text-slate-500 bg-secondary px-2.5 py-1 rounded-xl border border-border">
+                  <span className="text-[10px] font-mono font-bold text-muted-foreground bg-secondary px-2.5 py-1 rounded-xl border border-border">
                     {members.length} Members
                   </span>
                 </div>
@@ -202,7 +202,7 @@ export default function TeamsPage() {
                           {user?.avatar_url ? (
                             <img src={user.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" />
                           ) : (
-                            <div className="h-7 w-7 rounded-full bg-slate-800 flex items-center justify-center text-[10px] font-bold text-white">
+                            <div className="h-7 w-7 rounded-full bg-secondary border border-border flex items-center justify-center text-[10px] font-bold text-muted-foreground">
                               {user?.name[0]}
                             </div>
                           )}

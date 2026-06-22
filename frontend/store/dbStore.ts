@@ -24,7 +24,7 @@ interface DBState {
 
   // Actions
   initializeDB: () => Promise<void>;
-  
+
   // Projects
   createProject: (params: {
     name: string;
@@ -121,7 +121,7 @@ const fetchJSON = async (url: string, options?: RequestInit) => {
 
 // Client-side UUID generator to avoid dependency import issues
 const generateUUID = () => {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
     const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
     return v.toString(16);
   });
@@ -398,7 +398,7 @@ const mapReview = (r: any): DocumentReview => {
   } catch (e) {
     console.error("Failed to parse review proposals", e);
   }
-  
+
   return {
     id: r.id,
     document_version_id: r.version_id,
@@ -469,7 +469,12 @@ export const useDBStore = create<DBState>((set, get) => ({
   initializeDB: async () => {
     if (get().isInitialized) return;
 
-    if (typeof window !== 'undefined' && useAuthStore.getState().isSandboxMode) {
+    const isSandbox = typeof window !== 'undefined' && (
+      useAuthStore.getState().isSandboxMode || 
+      localStorage.getItem('use_sandbox_mode') === 'true'
+    );
+
+    if (isSandbox) {
       const stored = localStorage.getItem('erp_db_state');
       if (stored) {
         try {
@@ -525,7 +530,7 @@ export const useDBStore = create<DBState>((set, get) => ({
       const documentVersions: DocumentVersion[] = (dbVersions || []).map(mapVersion).map((ver: DocumentVersion) => {
         const hasVerApproval = (dbApprovals || []).some((a: any) => a.version_id === ver.id);
         const hasVerRejectedReview = (dbReviews || []).some((r: any) => r.version_id === ver.id && r.status === 'rejected');
-        
+
         let status: VersionStatus = 'pending';
         if (hasVerApproval) status = 'approved';
         else if (hasVerRejectedReview) status = 'rejected';
@@ -534,12 +539,12 @@ export const useDBStore = create<DBState>((set, get) => ({
       });
       const documentReviews: DocumentReview[] = (dbReviews || []).map(mapReview);
       const documentApprovals: DocumentApproval[] = (dbApprovals || []).map(mapApproval);
-      
+
       // Compute document status based on reviews/approvals
       const documents: Document[] = (dbDocs || []).map((doc: any) => {
         const hasApproval = (dbApprovals || []).some((a: any) => a.document_id === doc.id && a.version_id === doc.current_version_id);
         const hasRejectedReview = (dbReviews || []).some((r: any) => r.document_id === doc.id && r.version_id === doc.current_version_id && r.status === 'rejected');
-        
+
         let status: DocumentStatus = 'pending_review';
         if (hasApproval) status = 'approved';
         else if (hasRejectedReview) status = 'changes_proposed';
@@ -582,8 +587,26 @@ export const useDBStore = create<DBState>((set, get) => ({
         isInitialized: true
       });
     } catch (e) {
-      console.error("Failed to initialize database from Backend", e);
-      set({ isInitialized: true });
+      console.error("Failed to initialize database from Backend, falling back to Sandbox state:", e);
+      const stored = localStorage.getItem('erp_db_state');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          set({
+            ...parsed,
+            isInitialized: true
+          });
+          return;
+        } catch (err) {
+          console.error("Failed to parse stored sandbox state:", err);
+        }
+      }
+      const seed = getInitialSandboxState();
+      set({
+        ...seed,
+        isInitialized: true
+      });
+      localStorage.setItem('erp_db_state', JSON.stringify(seed));
     }
   },
 
@@ -805,6 +828,18 @@ export const useDBStore = create<DBState>((set, get) => ({
         body: JSON.stringify({ status })
       });
 
+      get().addAuditLog({
+        user_id: userId,
+        action: 'update_task_status',
+        entity_type: 'task',
+        entity_id: taskId,
+        details: {
+          title: taskTitle,
+          status: status,
+          project_id: projectId
+        }
+      });
+
       // Handle notification flows
       if (status === 'review' && userId === assignedJunior) {
         if (assignedSenior) {
@@ -998,7 +1033,7 @@ export const useDBStore = create<DBState>((set, get) => ({
 
   addReview: async (params) => {
     const reviewId = generateUUID();
-    
+
     const newProposals: ProposedChange[] = params.proposedChanges.map((pc, idx) => ({
       id: `pc-${Date.now()}-${idx}`,
       description: pc.description,
@@ -1010,8 +1045,8 @@ export const useDBStore = create<DBState>((set, get) => ({
     }));
 
     // Serialize proposals into comment column via prefix tag to keep schema lightweight
-    const commentPayload = newProposals.length > 0 
-      ? `[PROPOSALS]:${JSON.stringify(newProposals)}` 
+    const commentPayload = newProposals.length > 0
+      ? `[PROPOSALS]:${JSON.stringify(newProposals)}`
       : params.comments;
 
     const version = get().documentVersions.find(v => v.id === params.versionId);
@@ -1147,7 +1182,7 @@ export const useDBStore = create<DBState>((set, get) => ({
         });
 
         // Update tasks in DB
-        await Promise.all(params.taggedTaskIds.map(tid => 
+        await Promise.all(params.taggedTaskIds.map(tid =>
           fetchJSON(`${API_URL}/api/tasks/${tid}/status`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
@@ -1357,7 +1392,7 @@ export const useDBStore = create<DBState>((set, get) => ({
       const approval = state.documentApprovals.find(a => a.document_version_id === versionId);
       const approvalId = approval?.id;
       const taggedTaskIds = state.approvalTaskTags.filter(t => t.approval_id === approvalId).map(t => t.task_id);
-      
+
       const updatedTasks = state.tasks.map(t => {
         if (taggedTaskIds.includes(t.id)) {
           return {

@@ -67,8 +67,8 @@ export default function ProjectDetailsPage() {
   const project = projects.find(p => p.id === projectId);
   if (!project) {
     return (
-      <div className="py-20 text-center text-xs font-semibold text-slate-500">
-        <AlertCircle className="mx-auto text-rose-500 mb-2" size={32} />
+      <div className="py-20 text-center text-xs font-semibold text-muted-foreground">
+        <AlertCircle className="mx-auto text-destructive mb-2" size={32} />
         Project not found.
       </div>
     );
@@ -180,7 +180,7 @@ export default function ProjectDetailsPage() {
       case 'ongoing': return 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15';
       case 'upcoming': return 'text-amber-400 bg-amber-400/5 border-amber-400/15';
       case 'completed': return 'text-indigo-400 bg-indigo-500/5 border-indigo-500/15';
-      default: return 'text-slate-400 bg-slate-500/5 border-slate-500/15';
+      default: return 'text-muted-foreground bg-secondary border-border';
     }
   };
 
@@ -208,8 +208,8 @@ export default function ProjectDetailsPage() {
               Created {new Date(project.created_at).toLocaleDateString()}
             </span>
           </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground mt-2">{project.name}</h1>
-          <p className="text-muted-foreground text-sm mt-1 max-w-2xl">{project.description}</p>
+          <h1 className="text-2xl font-extrabold text-foreground mt-2">{project.name}</h1>
+          <p className="text-muted-foreground text-xs mt-1 max-w-2xl">{project.description}</p>
         </div>
 
         {/* Status Actions */}
@@ -220,10 +220,10 @@ export default function ProjectDetailsPage() {
               onChange={(e) => updateProjectStatus(projectId, e.target.value as any, currentUser?.id || '00000000-0000-0000-0000-000000000001')}
               className="text-xs font-bold bg-secondary border border-border rounded-xl px-3 py-2 focus:outline-none cursor-pointer text-foreground"
             >
-              <option value="upcoming">Upcoming</option>
-              <option value="ongoing">Ongoing</option>
-              <option value="completed">Completed</option>
-              <option value="archived">Archived</option>
+              <option value="upcoming" className="bg-card text-foreground">Upcoming</option>
+              <option value="ongoing" className="bg-card text-foreground">Ongoing</option>
+              <option value="completed" className="bg-card text-foreground">Completed</option>
+              <option value="archived" className="bg-card text-foreground">Archived</option>
             </select>
             <button
               type="button"
@@ -232,7 +232,7 @@ export default function ProjectDetailsPage() {
                 await useDBStore.getState().deleteProject(projectId, currentUser?.id || '');
                 router.push('/dashboard/projects');
               }}
-              className="px-4 py-2 border border-rose-500/30 bg-rose-500/10 text-rose-450 hover:bg-rose-500/20 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-sm"
+              className="px-4 py-2 border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-sm"
             >
               Delete Project
             </button>
@@ -284,16 +284,16 @@ export default function ProjectDetailsPage() {
                   <div className="h-full bg-primary rounded-full" style={{ width: `${progressPercent}%` }} />
                 </div>
                 <div className="grid grid-cols-3 gap-4 text-center">
-                  <div className="p-3 bg-secondary/30 rounded-xl">
-                    <p className="text-[10px] uppercase font-bold text-slate-400">Total Drawings</p>
+                  <div className="p-3 bg-secondary/40 border border-border/40 rounded-xl">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground">Total Drawings</p>
                     <p className="text-lg font-black text-foreground mt-1">{projectDocs.length}</p>
                   </div>
-                  <div className="p-3 bg-secondary/30 rounded-xl">
-                    <p className="text-[10px] uppercase font-bold text-slate-400">Team Size</p>
+                  <div className="p-3 bg-secondary/40 border border-border/40 rounded-xl">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground">Team Size</p>
                     <p className="text-lg font-black text-foreground mt-1">{projectMembers.length}</p>
                   </div>
-                  <div className="p-3 bg-secondary/30 rounded-xl">
-                    <p className="text-[10px] uppercase font-bold text-slate-400">Pending Reviews</p>
+                  <div className="p-3 bg-secondary/40 border border-border/40 rounded-xl">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground">Pending Reviews</p>
                     <p className="text-lg font-black text-amber-500 mt-1">
                       {projectDocs.filter(d => d.status !== 'approved').length}
                     </p>
@@ -311,7 +311,7 @@ export default function ProjectDetailsPage() {
                   </div>
                   <div>
                     <span className="block text-[10px] uppercase text-muted-foreground">Safety Certification Target</span>
-                    <span className="block mt-1 font-bold text-indigo-400">LEED Gold & Local fire code Part 4</span>
+                    <span className="block mt-1 font-bold text-primary">LEED Gold & Local fire code Part 4</span>
                   </div>
                 </div>
               </div>
@@ -333,7 +333,7 @@ export default function ProjectDetailsPage() {
                             className="h-8 w-8 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="h-8 w-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold">
+                          <div className="h-8 w-8 rounded-full bg-secondary border border-border flex items-center justify-center text-xs font-bold text-muted-foreground">
                             {user?.name[0]}
                           </div>
                         )}
@@ -342,7 +342,7 @@ export default function ProjectDetailsPage() {
                           <p className="text-[10px] text-muted-foreground">{user?.email}</p>
                         </div>
                       </div>
-                      <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded bg-secondary border border-border text-slate-400">
+                      <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded bg-secondary border border-border text-muted-foreground">
                         {m.role}
                       </span>
                     </div>
@@ -385,14 +385,18 @@ export default function ProjectDetailsPage() {
                         <span className={`text-[9px] font-bold font-mono px-2 py-0.5 rounded border uppercase ${getDocStatusColor(doc.status)}`}>
                           {doc.status.replace('_', ' ')}
                         </span>
-                        <span className="text-[10px] text-slate-500 font-bold font-mono">{docVer?.version_number || 'v1.0.0'}</span>
+                        <span className="text-[10px] text-muted-foreground font-bold font-mono">{docVer?.version_number || 'v1.0.0'}</span>
                       </div>
-                      <h4 className="text-sm font-bold text-foreground mt-3 leading-tight">{doc.name}</h4>
+                      <h4 className="text-sm font-bold text-foreground mt-3 leading-tight hover:text-primary transition-colors">
+                        <Link href={`/dashboard/workspace/${doc.id}`}>
+                          {doc.name}
+                        </Link>
+                      </h4>
                       <p className="text-xs text-muted-foreground mt-2 line-clamp-2 leading-relaxed">{doc.description}</p>
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">
-                      <span className="text-[9px] text-slate-500 font-medium">
+                      <span className="text-[9px] text-muted-foreground font-medium">
                         Size: {docVer ? (docVer.file_size / 1024 / 1024).toFixed(1) : '10'} MB
                       </span>
                       <Link
@@ -462,7 +466,7 @@ export default function ProjectDetailsPage() {
                           </div>
                         </td>
                         <td className="py-4 px-5">{senior?.name || 'Unassigned'}</td>
-                        <td className="py-4 px-5 text-slate-500">{new Date(task.due_date).toLocaleDateString()}</td>
+                        <td className="py-4 px-5 text-muted-foreground">{new Date(task.due_date).toLocaleDateString()}</td>
                         <td className="py-4 px-5">
                           <span className={`px-2 py-0.5 rounded font-bold text-[10px] border uppercase ${
                             task.status === 'completed'
@@ -471,7 +475,7 @@ export default function ProjectDetailsPage() {
                               ? 'text-amber-400 bg-amber-400/5 border-amber-400/15'
                               : task.status === 'blocked'
                               ? 'text-rose-400 bg-rose-500/5 border-rose-500/15'
-                              : 'text-slate-400 bg-slate-500/5 border-slate-500/15'
+                              : 'text-muted-foreground bg-secondary border-border'
                           }`}>
                             {task.status}
                           </span>
@@ -526,7 +530,7 @@ export default function ProjectDetailsPage() {
                             className="h-10 w-10 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="h-10 w-10 rounded-full bg-slate-800 flex items-center justify-center text-sm font-black text-white">
+                          <div className="h-10 w-10 rounded-full bg-secondary border border-border flex items-center justify-center text-sm font-black text-muted-foreground">
                             {user?.name[0]}
                           </div>
                         )}
@@ -535,7 +539,7 @@ export default function ProjectDetailsPage() {
                           <p className="text-[10px] text-muted-foreground">{user?.email}</p>
                         </div>
                       </div>
-                      <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded bg-secondary border border-border text-slate-400">
+                      <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded bg-secondary border border-border text-muted-foreground">
                         {m.role}
                       </span>
                     </div>
@@ -558,7 +562,7 @@ export default function ProjectDetailsPage() {
 
             <div className="space-y-6 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
               {projectActivities.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 text-xs">
+                <div className="py-12 text-center text-muted-foreground text-xs">
                   No activity logs recorded.
                 </div>
               ) : (
@@ -574,7 +578,7 @@ export default function ProjectDetailsPage() {
                         <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
                           {act.details}
                         </p>
-                        <span className="text-[9px] font-mono text-slate-500 mt-2 block flex items-center gap-1">
+                        <span className="text-[9px] font-mono text-muted-foreground/50 mt-2 block flex items-center gap-1">
                           <Clock size={8} />
                           {new Date(act.created_at).toLocaleString()}
                         </span>
@@ -805,13 +809,13 @@ export default function ProjectDetailsPage() {
                       {u.avatar_url ? (
                         <img src={u.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" />
                       ) : (
-                        <div className="h-7 w-7 rounded-full bg-slate-800 flex items-center justify-center text-[10px] font-bold text-white">
+                        <div className="h-7 w-7 rounded-full bg-secondary border border-border flex items-center justify-center text-[10px] font-bold text-muted-foreground">
                           {u.name[0]}
                         </div>
                       )}
                       <div>
                         <p className="text-xs font-bold text-foreground">{u.name}</p>
-                        <span className="text-[9px] uppercase font-mono text-slate-500">{u.role}</span>
+                        <span className="text-[9px] uppercase font-mono text-muted-foreground">{u.role}</span>
                       </div>
                     </div>
 

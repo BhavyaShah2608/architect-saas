@@ -23,72 +23,95 @@ export default function AdminDashboard() {
   };
 
   const statItems = [
-    { label: 'Projects', count: projects.length, icon: FolderKanban, color: 'text-indigo-700 border-indigo-200 bg-indigo-50' },
-    { label: 'Tasks', count: tasks.length, icon: ArrowDownWideNarrow, color: 'text-emerald-700 border-emerald-250 bg-emerald-50' },
-    { label: 'Teams', count: teams.length, icon: Users, color: 'text-purple-700 border-purple-200 bg-purple-50' },
-    { label: 'Documents', count: documents.length, icon: Database, color: 'text-amber-700 border-amber-250 bg-amber-50' },
-    { label: 'Notifications', count: notifications.length, icon: Clock, color: 'text-rose-700 border-rose-250 bg-rose-50' },
-    { label: 'Audit Logs', count: auditLogs.length, icon: ShieldCheck, color: 'text-blue-700 border-blue-200 bg-blue-50' }
+    { label: 'Projects', count: projects.length, icon: FolderKanban, color: 'text-primary border-primary/20 bg-primary/10', span: 'col-span-1' },
+    { label: 'Tasks', count: tasks.length, icon: ArrowDownWideNarrow, color: 'text-emerald-400 border-emerald-400/20 bg-emerald-400/10', span: 'col-span-1' },
+    { label: 'Teams', count: teams.length, icon: Users, color: 'text-violet-400 border-violet-400/20 bg-violet-400/10', span: 'col-span-1' },
+    { label: 'Documents', count: documents.length, icon: Database, color: 'text-amber-400 border-amber-400/20 bg-amber-400/10', span: 'col-span-1' },
+    { label: 'Notifications', count: notifications.length, icon: Clock, color: 'text-destructive border-destructive/20 bg-destructive/10', span: 'col-span-1' },
+    { label: 'Audit Logs', count: auditLogs.length, icon: ShieldCheck, color: '', span: 'col-span-2 sm:col-span-1 lg:col-span-2' }
   ];
 
   return (
     <div className="space-y-8 select-none font-sans pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-2 text-[#0f172a] font-mono uppercase">
-            <Wrench className="text-slate-500" />
-            SYSTEM ADMINISTRATION CONSOLE
-          </h1>
-          <p className="text-slate-500 text-sm">
-            Diagnostics, data payloads, append-only logs, and sandbox reset keys.
-          </p>
+      <div className="pb-6 border-b border-border">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span className="text-[10px] font-bold font-mono text-primary uppercase tracking-widest block mb-1">System Diagnostics</span>
+            <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2 text-foreground">
+              <Wrench className="text-muted-foreground" size={22} />
+              System Administration Console
+            </h1>
+          </div>
+          <div>
+            <button
+              onClick={handleResetSandbox}
+              aria-label="Reset sandbox state"
+              title="Reset Sandbox Key"
+              className="inline-flex items-center justify-center p-2 rounded-xl border border-border/80 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20 transition-all duration-150 cursor-pointer shadow-sm active:scale-95"
+            >
+              <RefreshCcw size={14} className="motion-reduce:animate-none" />
+            </button>
+          </div>
         </div>
-        <button
-          onClick={handleResetSandbox}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold transition-all shadow-md cursor-pointer text-xs uppercase tracking-wider"
-        >
-          <RefreshCcw size={14} />
-          Reset Sandbox State
-        </button>
+        <p className="text-muted-foreground text-xs mt-1">
+          Diagnostics, data payloads, append-only logs, and sandbox reset keys.
+        </p>
       </div>
 
       {/* Grid of database stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4">
         {statItems.map((stat) => {
           const Icon = stat.icon;
+          const isAuditLogs = stat.label === 'Audit Logs';
           return (
-            <div key={stat.label} className={`p-4 rounded-xl border flex flex-col justify-between h-28 ${stat.color}`}>
+            <div
+              key={stat.label}
+              className={`p-4 rounded-xl border flex flex-col justify-between h-28 shadow-md shadow-black/40 transition-all duration-200 ${stat.span} ${
+                isAuditLogs
+                  ? 'border-primary/50 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent shadow-lg shadow-primary/10'
+                  : stat.color
+              }`}
+            >
               <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black uppercase tracking-wider opacity-85">{stat.label}</span>
-                <Icon size={16} />
+                <span className={`text-xs font-semibold ${isAuditLogs ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {stat.label}
+                </span>
+                <Icon size={16} className={isAuditLogs ? 'text-primary' : 'text-muted-foreground'} />
               </div>
-              <h4 className="text-2xl font-black mt-2">{stat.count}</h4>
+              <div>
+                <h4 className={`font-black mt-2 ${isAuditLogs ? 'text-3xl text-primary' : 'text-2xl'}`}>{stat.count}</h4>
+                {isAuditLogs && (
+                  <span className="text-[8.5px] font-bold text-muted-foreground/60 block mt-0.5 uppercase tracking-wide">
+                    Verifiable Activity Trail
+                  </span>
+                )}
+              </div>
             </div>
           );
         })}
       </div>
 
       {/* Audit Trail Section */}
-      <div className="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="p-6 rounded-2xl border border-border bg-card shadow-lg shadow-black/50">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h3 className="text-base font-black text-slate-800 uppercase tracking-wider font-mono">
+            <h3 className="text-lg font-extrabold text-foreground">
               Append-Only Audit Logs Database
             </h3>
-            <p className="text-xs text-slate-400 font-medium">
+            <p className="text-xs text-muted-foreground font-medium mt-0.5">
               Read-only system activity ledger showing actions and detailed database payloads.
             </p>
           </div>
-          <span className="text-[9px] uppercase font-bold tracking-wider px-3 py-1 rounded bg-slate-100 border border-slate-200 text-slate-650">
+          <span className="text-[9px] uppercase font-bold tracking-wider px-3 py-1 rounded bg-secondary border border-border text-muted-foreground font-mono">
             Immutable History
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-semibold text-slate-700">
+          <table className="w-full text-left text-xs font-semibold text-foreground">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-400">
+              <tr className="border-b border-border text-muted-foreground">
                 <th className="py-3 px-4 font-mono uppercase tracking-wider text-[10px]">User</th>
                 <th className="py-3 px-4 font-mono uppercase tracking-wider text-[10px]">Action</th>
                 <th className="py-3 px-4 font-mono uppercase tracking-wider text-[10px]">Target Entity</th>
@@ -97,31 +120,39 @@ export default function AdminDashboard() {
                 <th className="py-3 px-4 text-right font-mono uppercase tracking-wider text-[10px]">Details Payload</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {auditLogs.map((log) => {
-                const user = useAuthStore.getState().allUsers.find(u => u.id === log.user_id);
-                return (
-                  <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-4 font-bold text-slate-800">{user?.name || log.user_id}</td>
-                    <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded font-mono text-[10px] bg-slate-100 border border-slate-200 text-slate-700">
-                        {log.action}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 uppercase text-slate-500 text-[10px] font-mono">{log.entity_type}</td>
-                    <td className="py-3 px-4 font-mono text-[10px] text-slate-400">{log.entity_id}</td>
-                    <td className="py-3 px-4 text-slate-500 font-medium">{new Date(log.created_at).toLocaleString()}</td>
-                    <td className="py-3 px-4 text-right">
-                      <details className="inline-block text-left cursor-pointer">
-                        <summary className="text-[10px] text-blue-600 hover:underline font-bold">Inspect JSON</summary>
-                        <pre className="absolute right-6 mt-2 p-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-[10px] font-mono shadow-xl z-20 max-w-sm max-h-48 overflow-y-auto">
-                          {JSON.stringify(log.details, null, 2)}
-                        </pre>
-                      </details>
-                    </td>
-                  </tr>
-                );
-              })}
+            <tbody className="divide-y divide-border/60 text-xs">
+              {auditLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-muted-foreground text-xs font-mono">
+                    No activity logs recorded in this sandbox yet.
+                  </td>
+                </tr>
+              ) : (
+                auditLogs.map((log) => {
+                  const user = useAuthStore.getState().allUsers.find(u => u.id === log.user_id);
+                  return (
+                    <tr key={log.id} className="border-b border-border/40">
+                      <td className="py-3.5 px-4 font-bold text-foreground">{user?.name || log.user_id}</td>
+                      <td className="py-3.5 px-4">
+                        <span className="px-2 py-0.5 rounded font-mono text-[10px] bg-secondary border border-border text-muted-foreground">
+                          {log.action}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 uppercase text-muted-foreground text-[10px] font-mono">{log.entity_type}</td>
+                      <td className="py-3.5 px-4 font-mono text-[10px] text-muted-foreground">{log.entity_id}</td>
+                      <td className="py-3.5 px-4 text-muted-foreground font-medium">{new Date(log.created_at).toLocaleString()}</td>
+                      <td className="py-3.5 px-4 text-right relative">
+                        <details className="inline-block text-left cursor-pointer">
+                          <summary className="text-[10px] text-primary hover:underline font-bold px-2 py-1 inline-block active:scale-95 transition-transform">Inspect JSON</summary>
+                          <pre className="absolute right-0 mt-2 p-4 rounded-xl border border-border bg-popover text-popover-foreground text-[10px] font-mono shadow-xl z-20 max-w-sm max-h-48 overflow-y-auto">
+                            {JSON.stringify(log.details, null, 2)}
+                          </pre>
+                        </details>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

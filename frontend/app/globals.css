@@ -5,7 +5,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans), sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
-  
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -30,48 +30,58 @@
 }
 
 :root {
-  --background: #f8fafc; /* Blueprint White Paper */
-  --foreground: #0f172a; /* Slate 900 */
-  
-  --card: #ffffff; /* Clean drafting sheet */
-  --card-foreground: #0f172a;
-  
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  
-  --primary: #1d4ed8; /* Blueprint Blue */
-  --primary-foreground: #ffffff;
-  
-  --secondary: #f1f5f9; /* Slate 100 */
-  --secondary-foreground: #0f172a;
-  
-  --muted: #f8fafc;
-  --muted-foreground: #64748b; /* Pencil Gray */
-  
-  --accent: #eff6ff; /* Blueprint Wash */
-  --accent-foreground: #1d4ed8;
-  
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  
-  --border: #e2e8f0; /* Soft Slate 200 */
-  --input: #e2e8f0;
-  --ring: #1d4ed8;
-  
-  --radius: 0.75rem; /* Smoother rounded corners */
+  --background: #0a0a0b;
+  /* Near-black neutral, like Linear/Vercel */
+  --foreground: #ededef;
+  /* Soft off-white, not pure white */
 
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(226, 232, 240, 0.8);
-  --glass-shadow: 0 4px 20px 0 rgba(15, 23, 42, 0.05);
+  --card: #111113;
+  /* Barely-lifted surface */
+  --card-foreground: #ededef;
+
+  --popover: #131316;
+  --popover-foreground: #ededef;
+
+  --primary: #5e6ad2;
+  /* Single restrained indigo accent (Linear-esque) */
+  --primary-foreground: #ffffff;
+
+  --secondary: #1c1c1f;
+  /* Neutral elevated surface, no hue */
+  --secondary-foreground: #ededef;
+
+  --muted: #18181b;
+  --muted-foreground: #8b8b93;
+  /* Desaturated gray, ~4.6:1 on bg */
+
+  --accent: #1a1c2e;
+  /* Faint indigo-tinted surface for hover/active */
+  --accent-foreground: #a3acf0;
+
+  --destructive: #e5484d;
+  /* Muted red, not neon */
+  --destructive-foreground: #ffffff;
+
+  --border: rgba(255, 255, 255, 0.08);
+  /* Quiet hairline */
+  --input: rgba(255, 255, 255, 0.09);
+  --ring: #5e6ad2;
+
+  --radius: 0.75rem;
+
+  --glass-bg: rgba(17, 17, 19, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
 }
 
-/* Base Body with Grid Paper Texture */
+/* Base Body - flat neutral, no loud gradients */
 body {
   background-color: var(--background);
-  background-image: 
-    linear-gradient(to right, rgba(29, 78, 216, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(29, 78, 216, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image:
+    radial-gradient(ellipse 50% 40% at 50% 0%, rgba(94, 106, 210, 0.06), transparent 60%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
   color: var(--foreground);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
@@ -96,8 +106,8 @@ body {
 /* Glassmorphism Utility Classes */
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
@@ -141,7 +151,7 @@ body {
   left: 0;
   right: 0;
   height: 0.5px;
-  background-color: rgba(29, 78, 216, 0.25);
+  background-color: rgba(94, 106, 210, 0.3);
   pointer-events: none;
   z-index: 5;
 }
@@ -151,16 +161,19 @@ body {
   top: 0;
   bottom: 0;
   width: 0.5px;
-  background-color: rgba(29, 78, 216, 0.25);
+  background-color: rgba(94, 106, 210, 0.3);
   pointer-events: none;
   z-index: 5;
 }
 
 /* Custom animations */
 @keyframes pulse-slow {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.8;
   }
+
   50% {
     opacity: 0.4;
   }
@@ -178,7 +191,6 @@ body {
 }
 
 .animate-dash-flow {
-  stroke-dasharray: 4,4;
+  stroke-dasharray: 4, 4;
   animation: dash-flow 0.8s linear infinite;
 }
-

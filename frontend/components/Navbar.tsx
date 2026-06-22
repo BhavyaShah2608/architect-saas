@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '../store/authStore';
 import { useDBStore } from '../store/dbStore';
 import NotificationCenter from './NotificationCenter';
-import { 
+import {
   Sparkles, ChevronDown, Award, Shield, Hammer, Wrench, Menu, X,
   LayoutDashboard, FolderKanban, Users, CheckSquare, History, Settings, LogOut
 } from 'lucide-react';
@@ -55,27 +55,27 @@ export default function Navbar() {
 
   const getRoleColor = (role: string) => {
     switch (role) {
-      case 'principal': return 'text-amber-700 bg-amber-50 border-amber-200';
-      case 'senior': return 'text-indigo-700 bg-indigo-50 border-indigo-200';
-      case 'junior': return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-      default: return 'text-slate-600 bg-slate-50 border-slate-200';
+      case 'principal': return 'text-amber-400 bg-amber-400/10 border-amber-400/20';
+      case 'senior': return 'text-primary bg-primary/10 border-primary/20';
+      case 'junior': return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20';
+      default: return 'text-muted-foreground bg-muted border-border';
     }
   };
 
   const RoleIcon = getRoleIcon(currentRole || '');
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/90 backdrop-blur-md select-none">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md select-none">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Left: Brand logo */}
           <div className="flex items-center gap-8">
-            <Link href="/dashboard" className="flex items-center gap-2 font-black text-slate-800">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 shadow-sm border border-blue-700">
-                <span className="text-sm font-black text-white font-mono">S</span>
+            <Link href="/dashboard" className="flex items-center gap-2 font-black text-foreground">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary shadow-sm border border-primary/60">
+                <span className="text-sm font-black text-primary-foreground font-mono">S</span>
               </div>
-              <span className="text-sm tracking-wider font-extrabold font-mono uppercase text-slate-900">
-                SAAS <span className="font-light text-slate-500">ERP</span>
+              <span className="text-sm tracking-wider font-extrabold font-mono uppercase text-foreground">
+                SAAS <span className="font-light text-muted-foreground">ERP</span>
               </span>
             </Link>
 
@@ -87,27 +87,29 @@ export default function Navbar() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all duration-150 ${
-                      isActive
-                        ? 'bg-[#0f172a] text-white shadow-sm'
-                        : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100'
-                    }`}
+                    className={`px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all duration-150 active:scale-[0.97] ${isActive
+                        ? 'bg-accent text-accent-foreground border border-primary/30 shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent'
+                      }`}
                   >
                     {item.name}
                   </Link>
                 );
               })}
             </nav>
+            {/* Subtle vertical separator */}
+            <div className="hidden md:block h-6 w-px bg-border/60 mx-1" />
           </div>
 
           {/* Right: Actions */}
           <div className="flex items-center gap-3">
             {/* User Profile Switcher Dropdown */}
-            <div className="relative flex items-center">
+            <div className="relative flex items-center transition-transform active:scale-[0.98]">
               <select
                 value={currentUser?.id || ''}
                 onChange={handleUserChange}
-                className="text-xs font-bold bg-[#f1f5f9] border border-slate-200 rounded-lg pl-3 pr-8 py-1.5 hover:bg-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 appearance-none cursor-pointer text-slate-700"
+                aria-label="Switch user"
+                className="text-xs font-bold bg-secondary border border-border rounded-lg pl-3 pr-8 py-1.5 hover:bg-muted focus:outline-none focus:ring-1 focus:ring-ring appearance-none cursor-pointer text-foreground transition-all"
               >
                 {allUsers.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -115,7 +117,7 @@ export default function Navbar() {
                   </option>
                 ))}
               </select>
-              <div className="absolute right-2.5 pointer-events-none text-slate-500">
+              <div className="absolute right-2.5 pointer-events-none text-muted-foreground">
                 <ChevronDown size={12} />
               </div>
             </div>
@@ -128,16 +130,17 @@ export default function Navbar() {
               <div className="relative">
                 <button
                   onClick={() => setProfileOpen(!profileOpen)}
-                  className="flex items-center gap-2 p-1 rounded-full border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors focus:outline-none"
+                  aria-label="User profile menu"
+                  className="flex items-center justify-center p-1.5 rounded-full border border-border hover:bg-secondary cursor-pointer transition-all active:scale-95 focus:outline-none"
                 >
                   {currentUser.avatar_url ? (
                     <img
                       src={currentUser.avatar_url}
                       alt={currentUser.name}
-                      className="h-7 w-7 rounded-full object-cover border border-slate-100"
+                      className="h-8 w-8 rounded-full object-cover border border-border"
                     />
                   ) : (
-                    <div className="h-7 w-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-[11px] font-bold">
+                    <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-[11px] font-bold">
                       {currentUser.name[0]}
                     </div>
                   )}
@@ -146,10 +149,10 @@ export default function Navbar() {
                 {profileOpen && (
                   <>
                     <div className="fixed inset-0 z-30" onClick={() => setProfileOpen(false)} />
-                    <div className="absolute right-0 mt-2 z-40 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-                      <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                        <p className="text-xs font-bold text-slate-800">{currentUser.name}</p>
-                        <p className="text-[10px] text-slate-400 truncate">{currentUser.email}</p>
+                    <div className="absolute right-0 mt-2 z-40 w-56 rounded-xl border border-border bg-popover p-2 shadow-lg">
+                      <div className="px-3 py-2 border-b border-border mb-1">
+                        <p className="text-xs font-bold text-popover-foreground">{currentUser.name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{currentUser.email}</p>
                         <div className="mt-1.5">
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-semibold border ${getRoleColor(currentRole || '')}`}>
                             <RoleIcon size={8} />
@@ -157,10 +160,10 @@ export default function Navbar() {
                           </span>
                         </div>
                       </div>
-                      
+
                       <button
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold uppercase text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold uppercase text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                       >
                         <LogOut size={14} />
                         Sign Out
@@ -174,9 +177,10 @@ export default function Navbar() {
             {/* Mobile menu button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+              aria-label="Toggle navigation menu"
+              className="md:hidden p-3 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-all active:scale-95"
             >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
@@ -184,7 +188,7 @@ export default function Navbar() {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+        <div className="md:hidden border-t border-border bg-background px-4 py-3 space-y-1">
           {filteredNavItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
             return (
@@ -192,11 +196,10 @@ export default function Navbar() {
                 key={item.name}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
-                  isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${isActive
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+                  }`}
               >
                 <item.icon size={16} />
                 {item.name}

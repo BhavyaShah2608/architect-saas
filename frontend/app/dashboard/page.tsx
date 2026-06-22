@@ -22,8 +22,8 @@ export default function DashboardPage() {
     default:
       return (
         <div className="flex flex-col items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-slate-500 text-xs font-mono">Loading Role Workspace...</p>
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+          <p className="text-muted-foreground text-xs font-mono">Loading Role Workspace...</p>
         </div>
       );
   }

@@ -30,6 +30,13 @@ export default function TaskBoardPage() {
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [search, setSearch] = useState('');
 
+  const [activeDragTaskId, setActiveDragTaskId] = useState<string | null>(null);
+  const [dragOverColumnId, setDragOverColumnId] = useState<TaskStatus | null>(null);
+
+  const handleDropTask = (taskId: string, newStatus: TaskStatus) => {
+    updateTaskStatus(taskId, newStatus, currentUser?.id || '00000000-0000-0000-0000-000000000001');
+  };
+
   // Selected Task for Drawer
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [newCommentText, setNewCommentText] = useState('');
@@ -62,11 +69,11 @@ export default function TaskBoardPage() {
 
   // Kanban Columns
   const columns: { id: TaskStatus; label: string; color: string; border: string }[] = [
-    { id: 'pending', label: 'Pending Drafts', color: 'bg-slate-50 text-slate-600', border: 'border-slate-200' },
-    { id: 'in_progress', label: 'In Progress', color: 'bg-blue-50 text-blue-700', border: 'border-blue-200' },
-    { id: 'review', label: 'Under Review', color: 'bg-amber-50 text-amber-700', border: 'border-amber-200' },
-    { id: 'completed', label: 'Completed', color: 'bg-emerald-50 text-emerald-700', border: 'border-emerald-200' },
-    { id: 'blocked', label: 'Blocked', color: 'bg-rose-50 text-rose-700', border: 'border-rose-200' }
+    { id: 'pending', label: 'Pending Drafts', color: 'bg-secondary text-muted-foreground', border: 'border-border' },
+    { id: 'in_progress', label: 'In Progress', color: 'bg-primary/10 text-accent-foreground', border: 'border-primary/20' },
+    { id: 'review', label: 'Under Review', color: 'bg-amber-500/10 text-amber-400', border: 'border-amber-500/20' },
+    { id: 'completed', label: 'Completed', color: 'bg-emerald-500/10 text-emerald-400', border: 'border-emerald-500/20' },
+    { id: 'blocked', label: 'Blocked', color: 'bg-destructive/10 text-destructive', border: 'border-destructive/20' }
   ];
 
   const handleCreateTask = (e: React.FormEvent) => {
@@ -128,10 +135,10 @@ export default function TaskBoardPage() {
   return (
     <div className="space-y-8 select-none relative min-h-screen pb-20 font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 font-mono uppercase">Task Board</h1>
-          <p className="text-slate-500 text-sm">
+          <h1 className="text-2xl font-extrabold text-foreground">Task Board</h1>
+          <p className="text-muted-foreground text-xs mt-1">
             Coordinate structural details, drafts, egress calculations, and supervisor sign-offs.
           </p>
         </div>
@@ -139,7 +146,7 @@ export default function TaskBoardPage() {
         {(currentRole === 'principal' || currentRole === 'senior' || currentRole === 'admin') && (
           <button
             onClick={() => setShowCreateDrawer(true)}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-blue-700 active:bg-blue-800 transition-all shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wider hover:bg-primary/90 transition-all shadow-sm cursor-pointer"
           >
             <Plus size={14} />
             <span>Create Task</span>
@@ -148,13 +155,13 @@ export default function TaskBoardPage() {
       </div>
 
       {/* Filters & View Switcher */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between p-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-col md:flex-row gap-4 items-center justify-between p-4 rounded-2xl border border-border bg-card shadow-md shadow-black/40">
         {/* Left: View Mode Tabs */}
-        <div className="flex bg-slate-100 p-1 rounded-xl w-full md:w-auto border border-slate-200">
+        <div className="flex bg-secondary p-1 rounded-xl w-full md:w-auto border border-border">
           <button
             onClick={() => setViewMode('kanban')}
             className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
-              viewMode === 'kanban' ? 'bg-white text-slate-900 shadow-xs border border-slate-200/50' : 'text-slate-500 hover:text-slate-900'
+              viewMode === 'kanban' ? 'bg-card text-foreground shadow-xs border border-border/50' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <KanbanSquare size={14} />
@@ -163,7 +170,7 @@ export default function TaskBoardPage() {
           <button
             onClick={() => setViewMode('table')}
             className={`flex-1 md:flex-none px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
-              viewMode === 'table' ? 'bg-white text-slate-900 shadow-xs border border-slate-200/50' : 'text-slate-500 hover:text-slate-900'
+              viewMode === 'table' ? 'bg-card text-foreground shadow-xs border border-border/50' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <Table size={14} />
@@ -175,13 +182,13 @@ export default function TaskBoardPage() {
         <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
           {/* Search */}
           <div className="relative w-full sm:w-48">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tasks..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-600 focus:border-transparent"
+              className="w-full bg-secondary border border-border rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary focus:border-transparent"
             />
           </div>
 
@@ -189,11 +196,11 @@ export default function TaskBoardPage() {
           <select
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+            className="bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="all">All Projects</option>
+            <option value="all" className="bg-card text-foreground">All Projects</option>
             {projects.map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
+              <option key={p.id} value={p.id} className="bg-card text-foreground">{p.name}</option>
             ))}
           </select>
 
@@ -201,11 +208,11 @@ export default function TaskBoardPage() {
           <select
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+            className="bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-bold text-foreground focus:outline-none cursor-pointer"
           >
-            <option value="all">All Juniors</option>
+            <option value="all" className="bg-card text-foreground">All Juniors</option>
             {allUsersList.filter(u => u.role === 'junior').map(u => (
-              <option key={u.id} value={u.id}>{u.name}</option>
+              <option key={u.id} value={u.id} className="bg-card text-foreground">{u.name}</option>
             ))}
           </select>
         </div>
@@ -227,7 +234,24 @@ export default function TaskBoardPage() {
                 </div>
 
                 {/* Column Card List */}
-                <div className="space-y-3 min-h-[300px]">
+                <div
+                  onDragOver={(e: React.DragEvent<HTMLDivElement>) => e.preventDefault()}
+                  onDragEnter={(e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragOverColumnId(col.id); }}
+                  onDragLeave={() => { if (dragOverColumnId === col.id) setDragOverColumnId(null); }}
+                  onDrop={(e: React.DragEvent<HTMLDivElement>) => {
+                    e.preventDefault();
+                    const taskId = e.dataTransfer.getData('text/plain') || activeDragTaskId;
+                    if (taskId) {
+                      handleDropTask(taskId, col.id);
+                    }
+                    setDragOverColumnId(null);
+                  }}
+                  className={`space-y-3 min-h-[400px] p-2 rounded-2xl border transition-all duration-200 ${
+                    dragOverColumnId === col.id
+                      ? 'bg-secondary/40 border-dashed border-primary/45'
+                      : 'border-transparent bg-transparent'
+                  }`}
+                >
                   {colTasks.map((task) => {
                     const proj = projects.find(p => p.id === task.project_id);
                     const junior = allUsersList.find(u => u.id === task.assigned_junior_id);
@@ -238,7 +262,17 @@ export default function TaskBoardPage() {
                         key={task.id}
                         layoutId={task.id}
                         onClick={() => setSelectedTask(task)}
-                        className="p-4 rounded-xl border border-border bg-card hover:shadow-md cursor-pointer transition-all hover:scale-[1.01]"
+                        draggable={true}
+                        onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
+                          e.dataTransfer.setData('text/plain', task.id);
+                          setActiveDragTaskId(task.id);
+                        }}
+                        onDragEnd={() => {
+                          setActiveDragTaskId(null);
+                        }}
+                        className={`p-4 rounded-xl border border-border bg-card shadow-sm shadow-black/20 hover:shadow-md hover:shadow-black/35 cursor-pointer transition-all hover:scale-[1.01] ${
+                          activeDragTaskId === task.id ? 'opacity-40 border-dashed' : ''
+                        }`}
                       >
                         <span className="text-[9px] font-mono font-bold text-indigo-400 bg-indigo-500/5 px-2 py-0.5 border border-indigo-500/10 rounded">
                           {proj?.name.split(' ')[0]}
@@ -248,17 +282,17 @@ export default function TaskBoardPage() {
                           {task.title}
                         </h4>
 
-                        <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-[9px] font-semibold text-slate-500">
+                        <div className="flex items-center justify-between mt-4 pt-3 border-t border-border/40 text-[9px] font-semibold text-muted-foreground">
                           {/* Assignee Avatar */}
                           <div className="flex items-center gap-1.5">
                             {junior?.avatar_url ? (
                               <img src={junior.avatar_url} alt="" className="h-5 w-5 rounded-full object-cover" />
                             ) : (
-                              <div className="h-5 w-5 rounded-full bg-slate-800 flex items-center justify-center font-black text-white">
+                              <div className="h-5 w-5 rounded-full bg-secondary border border-border flex items-center justify-center font-black text-muted-foreground text-[8px]">
                                 {junior ? junior.name[0] : 'U'}
                               </div>
                             )}
-                            <span className="text-slate-400 truncate max-w-[70px]">{junior?.name || 'Unassigned'}</span>
+                            <span className="text-muted-foreground/80 truncate max-w-[70px]">{junior?.name || 'Unassigned'}</span>
                           </div>
 
                           {/* Upload button for junior */}
@@ -292,7 +326,7 @@ export default function TaskBoardPage() {
                                   }
                                 }}
                               />
-                              <label htmlFor={`upload-${task.id}`} className="cursor-pointer text-xs text-blue-600 hover:underline">
+                              <label htmlFor={`upload-${task.id}`} className="cursor-pointer text-xs text-primary hover:underline">
                                 Upload Image
                               </label>
                             </div>
@@ -343,13 +377,13 @@ export default function TaskBoardPage() {
                   <tr
                     key={task.id}
                     onClick={() => setSelectedTask(task)}
-                    className="hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="hover:bg-secondary/40 transition-colors cursor-pointer"
                   >
                     <td className="py-4 px-5">
-                      <p className="font-bold text-slate-800">{task.title}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1 max-w-sm">{task.description}</p>
+                      <p className="font-bold text-foreground">{task.title}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1 max-w-sm">{task.description}</p>
                     </td>
-                    <td className="py-4 px-5 text-blue-600 font-bold">{proj?.name}</td>
+                    <td className="py-4 px-5 text-primary font-bold">{proj?.name}</td>
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-2">
                         {junior?.avatar_url && (
@@ -359,16 +393,16 @@ export default function TaskBoardPage() {
                       </div>
                     </td>
                     <td className="py-4 px-5">{senior?.name || 'Unassigned'}</td>
-                    <td className="py-4 px-5 text-slate-500">{new Date(task.due_date).toLocaleDateString()}</td>
+                    <td className="py-4 px-5 text-muted-foreground">{new Date(task.due_date).toLocaleDateString()}</td>
                     <td className="py-4 px-5">
                       <span className={`px-2 py-0.5 rounded font-bold text-[10px] border uppercase ${
                         task.status === 'completed'
-                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                          ? 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15'
                           : task.status === 'review'
-                          ? 'text-amber-700 bg-amber-50 border-amber-200'
+                          ? 'text-amber-400 bg-amber-400/5 border-amber-400/15'
                           : task.status === 'blocked'
-                          ? 'text-rose-700 bg-rose-50 border-rose-200'
-                          : 'text-slate-650 bg-slate-100 border-slate-200'
+                          ? 'text-rose-400 bg-rose-500/5 border-rose-500/15'
+                          : 'text-muted-foreground bg-secondary border-border'
                       }`}>
                         {task.status}
                       </span>
@@ -424,7 +458,7 @@ export default function TaskBoardPage() {
                 {/* Status + Assignees */}
                 <div className="grid grid-cols-2 gap-4 border-b border-border/60 pb-6">
                   <div>
-                    <label className="block text-[10px] uppercase text-slate-500 mb-1">Task Status</label>
+                    <label className="block text-[10px] uppercase text-muted-foreground mb-1">Task Status</label>
                     <select
                       value={selectedTask.status}
                       onChange={(e) => {
@@ -442,9 +476,9 @@ export default function TaskBoardPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase text-slate-500 mb-1">Due Date</label>
+                    <label className="block text-[10px] uppercase text-muted-foreground mb-1">Due Date</label>
                     <span className="inline-flex items-center gap-1.5 text-foreground py-1">
-                      <Calendar size={14} className="text-slate-400" />
+                      <Calendar size={14} className="text-muted-foreground/70" />
                       {new Date(selectedTask.due_date).toLocaleDateString()}
                     </span>
                   </div>
@@ -452,13 +486,13 @@ export default function TaskBoardPage() {
 
                 <div className="grid grid-cols-2 gap-4 border-b border-border/60 pb-6">
                   <div>
-                    <label className="block text-[10px] uppercase text-slate-500 mb-1">Assigned Junior</label>
+                    <label className="block text-[10px] uppercase text-muted-foreground mb-1">Assigned Junior</label>
                     <span className="block text-foreground mt-0.5">
                       {allUsersList.find(u => u.id === selectedTask.assigned_junior_id)?.name || 'Unassigned'}
                     </span>
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase text-slate-500 mb-1">Supervisor (Senior)</label>
+                    <label className="block text-[10px] uppercase text-muted-foreground mb-1">Supervisor (Senior)</label>
                     <span className="block text-foreground mt-0.5">
                       {allUsersList.find(u => u.id === selectedTask.assigned_senior_id)?.name || 'Unassigned'}
                     </span>
@@ -467,7 +501,7 @@ export default function TaskBoardPage() {
 
                 {/* Description */}
                 <div>
-                  <label className="block text-[10px] uppercase text-slate-500 mb-1">Description</label>
+                  <label className="block text-[10px] uppercase text-muted-foreground mb-1">Description</label>
                   <p className="text-muted-foreground leading-relaxed whitespace-pre-line mt-1">
                     {selectedTask.description}
                   </p>
@@ -475,7 +509,7 @@ export default function TaskBoardPage() {
 
                 {/* Deliverable Section */}
                 <div className="space-y-3">
-                  <label className="block text-[10px] uppercase text-slate-500 font-extrabold tracking-wider">Deliverable Drawing</label>
+                  <label className="block text-[10px] uppercase text-muted-foreground font-extrabold tracking-wider">Deliverable Drawing</label>
                   
                   {selectedTask.attached_version_id ? (() => {
                     const attachedVersion = documentVersions.find(v => v.id === selectedTask.attached_version_id);
@@ -487,23 +521,23 @@ export default function TaskBoardPage() {
                     const oldVer = documentVersions.find(v => v.id === oldVersionId);
                     
                     return (
-                      <div className="p-4 rounded-2xl border border-border bg-slate-50/50 space-y-3 text-xs">
+                      <div className="p-4 rounded-2xl border border-border bg-secondary/30 space-y-3 text-xs">
                         <div className="flex justify-between items-center">
                           <div>
-                            <span className="font-extrabold text-slate-800 uppercase block tracking-wider text-[10px]">
+                            <span className="font-extrabold text-foreground uppercase block tracking-wider text-[10px]">
                               {attachedDoc?.name || 'Attached Drawing'}
                             </span>
                             <span className="text-[10px] text-muted-foreground mt-0.5 inline-block font-mono">
                               REV: {attachedVersion?.version_number} // {attachedVersion ? (attachedVersion.file_size / 1024 / 1024).toFixed(1) : '0'} MB
                             </span>
                           </div>
-                          <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded border text-amber-700 bg-amber-50 border-amber-200">
+                          <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded border text-amber-400 bg-amber-500/10 border-amber-500/20">
                             {attachedVersion?.status || 'pending'}
                           </span>
                         </div>
 
                         {attachedVersion?.changelog && (
-                          <p className="text-[10px] text-slate-500 italic bg-white p-2 rounded-lg border border-border/40">
+                          <p className="text-[10px] text-muted-foreground italic bg-secondary p-2 rounded-lg border border-border/40">
                             Changelog: {attachedVersion.changelog}
                           </p>
                         )}
@@ -512,7 +546,7 @@ export default function TaskBoardPage() {
                           {attachedDoc && attachedVersion && (
                             <Link
                               href={`/dashboard/workspace/${attachedDoc.id}?version=${attachedVersion.id}`}
-                              className="flex-1 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl text-center text-[10px] uppercase tracking-wider transition-all border border-indigo-200/50"
+                              className="flex-1 py-2 bg-secondary border border-border text-foreground hover:bg-muted font-bold rounded-xl text-center text-[10px] uppercase tracking-wider transition-all"
                             >
                               Open Workspace
                             </Link>
@@ -520,7 +554,7 @@ export default function TaskBoardPage() {
                           {attachedDoc && attachedVersion && oldVer && (
                             <Link
                               href={`/dashboard/workspace/${attachedDoc.id}?version=${attachedVersion.id}&compare=${oldVer.id}`}
-                              className="flex-1 py-2 bg-blue-600 hover:bg-blue-750 text-white font-bold rounded-xl text-center text-[10px] uppercase tracking-wider transition-all shadow-sm"
+                              className="flex-1 py-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold rounded-xl text-center text-[10px] uppercase tracking-wider transition-all shadow-sm"
                             >
                               Compare Slider (vs {oldVer.version_number})
                             </Link>
@@ -529,7 +563,7 @@ export default function TaskBoardPage() {
                       </div>
                     );
                   })() : (
-                    <p className="text-slate-450 italic text-[11px]">No deliverable drawings uploaded yet.</p>
+                    <p className="text-muted-foreground italic text-[11px] opacity-60">No deliverable drawings uploaded yet.</p>
                   )}
 
                   {/* Redirect link to Design Vault for upload */}
@@ -537,7 +571,7 @@ export default function TaskBoardPage() {
                     <div className="pt-2">
                       <Link
                         href={`/dashboard/projects/${selectedTask.project_id}?tab=documents&openUpload=true&taskId=${selectedTask.id}`}
-                        className="w-full py-2 border-2 border-dashed border-indigo-250 bg-indigo-50/10 text-indigo-650 hover:bg-indigo-50/30 font-bold rounded-xl text-center text-[11px] uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        className="w-full py-2 border-2 border-dashed border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 font-bold rounded-xl text-center text-[11px] uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         + Upload Deliverable in Design Vault
                       </Link>
@@ -547,7 +581,7 @@ export default function TaskBoardPage() {
 
                 {/* Comments Header */}
                 <div className="border-t border-border pt-6 space-y-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                     <MessageSquare size={14} />
                     Comments & Activity ({commentsFeed[selectedTask.id]?.length || 0})
                   </h4>
@@ -555,13 +589,13 @@ export default function TaskBoardPage() {
                   {/* Comment List */}
                   <div className="space-y-4 max-h-48 overflow-y-auto pr-1">
                     {(!commentsFeed[selectedTask.id] || commentsFeed[selectedTask.id].length === 0) ? (
-                      <p className="text-slate-500 text-xs italic text-center py-4">No comments posted yet.</p>
+                      <p className="text-muted-foreground/60 text-xs italic text-center py-4">No comments posted yet.</p>
                     ) : (
                       commentsFeed[selectedTask.id].map((c) => (
                         <div key={c.id} className="p-3 bg-secondary/35 rounded-xl space-y-1">
                           <div className="flex justify-between items-center">
                             <span className="text-xs font-bold text-foreground">{c.user}</span>
-                            <span className="text-[9px] text-slate-500">{getRelativeTime(c.date)}</span>
+                            <span className="text-[9px] text-muted-foreground/60">{getRelativeTime(c.date)}</span>
                           </div>
                           <p className="text-muted-foreground text-xs leading-relaxed">{c.text}</p>
                         </div>
