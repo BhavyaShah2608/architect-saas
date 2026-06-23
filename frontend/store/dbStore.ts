@@ -442,14 +442,50 @@ const mapAuditLog = (l: any): AuditLog => ({
   created_at: l.created_at
 });
 
-const mapActivityLog = (l: any): ActivityLog => ({
-  id: l.id,
-  project_id: null,
-  user_id: l.actor_id,
-  action: l.action,
-  details: `${l.action} executed on ${l.entity_type}`,
-  created_at: l.created_at
-});
+const mapActivityLog = (l: any): ActivityLog => {
+  let projectId: string | null = null;
+  if (l.entity_type === 'activity' || l.entity_type === 'project') {
+    projectId = l.entity_id || null;
+  } else if (l.payload && typeof l.payload === 'object' && (l.payload.project_id || l.payload.details?.project_id)) {
+    projectId = l.payload.project_id || l.payload.details?.project_id || null;
+  } else if (l.entity_type === 'task') {
+    const task = useDBStore.getState().tasks.find(t => t.id === l.entity_id);
+    if (task) projectId = task.project_id;
+  } else if (l.entity_type === 'document') {
+    const doc = useDBStore.getState().documents.find(d => d.id === l.entity_id);
+    if (doc) projectId = doc.project_id;
+  }
+
+  let details = '';
+  if (l.payload && typeof l.payload === 'object') {
+    if (l.payload.details) {
+      details = typeof l.payload.details === 'string' ? l.payload.details : JSON.stringify(l.payload.details);
+    } else if (l.action === 'upload_document' && l.payload.name && l.payload.version) {
+      details = `Uploaded version ${l.payload.version} of "${l.payload.name}"${l.payload.changelog ? ` (Changelog: ${l.payload.changelog})` : ''}`;
+    } else if (l.action === 'review_document' && l.payload.name && l.payload.version) {
+      details = `Reviewed "${l.payload.name}" (${l.payload.version}): set status to "${l.payload.status === 'changes_proposed' ? 'Changes Proposed' : 'Approved'}"`;
+    } else if (l.action === 'approve_document' && l.payload.name && l.payload.version) {
+      details = `Approved document "${l.payload.name}" (${l.payload.version})${l.payload.notes ? `. Notes: ${l.payload.notes}` : ''}`;
+    } else if (l.payload.title) {
+      details = `Task "${l.payload.title}" status updated to "${l.payload.status || ''}"`;
+    } else if (l.payload.name) {
+      details = `Project "${l.payload.name}" updated`;
+    }
+  }
+
+  if (!details) {
+    details = `${l.action.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())} executed on ${l.entity_type}`;
+  }
+
+  return {
+    id: l.id,
+    project_id: projectId,
+    user_id: l.actor_id,
+    action: l.action,
+    details: details,
+    created_at: l.created_at
+  };
+};
 
 export const useDBStore = create<DBState>((set, get) => ({
   projects: [],
@@ -1024,6 +1060,20 @@ export const useDBStore = create<DBState>((set, get) => ({
           });
         }
       });
+
+      // Log upload action in audit logs
+      get().addAuditLog({
+        user_id: params.uploadedBy,
+        action: 'upload_document',
+        entity_type: 'document',
+        entity_id: docId,
+        details: {
+          name: params.documentName,
+          version: versionNumber,
+          changelog: params.changelog,
+          project_id: params.projectId
+        }
+      });
     } catch (e) {
       console.error("Failed to upload document version to Backend", e);
     }
@@ -1089,6 +1139,21 @@ export const useDBStore = create<DBState>((set, get) => ({
             status: newProposals.length > 0 ? 'rejected' : 'approved',
             comment: commentPayload
           })
+        });
+
+        // Log document review
+        get().addAuditLog({
+          user_id: params.reviewerId,
+          action: 'review_document',
+          entity_type: 'document',
+          entity_id: document.id,
+          details: {
+            name: document.name,
+            version: version?.version_number || 'v1.0.0',
+            status: newProposals.length > 0 ? 'changes_proposed' : 'approved',
+            comments: params.comments,
+            project_id: document.project_id
+          }
         });
 
         // Notify uploader
@@ -1205,6 +1270,20 @@ export const useDBStore = create<DBState>((set, get) => ({
           });
         }
       });
+
+      // Log document approval action
+      get().addAuditLog({
+        user_id: params.approverId,
+        action: 'approve_document',
+        entity_type: 'document',
+        entity_id: docId,
+        details: {
+          name: document.name,
+          version: version.version_number,
+          notes: params.notes,
+          project_id: document.project_id
+        }
+      });
     } catch (e) {
       console.error("Failed to approve document in Backend", e);
     }
@@ -1295,9 +1374,22 @@ export const useDBStore = create<DBState>((set, get) => ({
       created_at: new Date().toISOString()
     };
 
-    set((state) => ({
-      auditLogs: [newLog, ...state.auditLogs]
-    }));
+    set((state) => {
+      const mappedActivity = mapActivityLog({
+        id: newId,
+        actor_id: params.user_id,
+        action: params.action,
+        entity_type: params.entity_type,
+        entity_id: params.entity_id || null,
+        payload: params.details,
+        created_at: newLog.created_at
+      });
+
+      return {
+        auditLogs: [newLog, ...state.auditLogs],
+        activityLogs: [mappedActivity, ...state.activityLogs]
+      };
+    });
 
     try {
       await fetchJSON(`${API_URL}/api/audit-logs`, {
@@ -1328,9 +1420,22 @@ export const useDBStore = create<DBState>((set, get) => ({
       created_at: new Date().toISOString()
     };
 
-    set((state) => ({
-      activityLogs: [newLog, ...state.activityLogs]
-    }));
+    set((state) => {
+      const newAudit: AuditLog = {
+        id: newId,
+        user_id: params.user_id,
+        action: params.action,
+        entity_type: 'activity',
+        entity_id: params.project_id || '',
+        details: { details: params.details },
+        created_at: newLog.created_at
+      };
+
+      return {
+        activityLogs: [newLog, ...state.activityLogs],
+        auditLogs: [newAudit, ...state.auditLogs]
+      };
+    });
 
     try {
       await fetchJSON(`${API_URL}/api/audit-logs`, {

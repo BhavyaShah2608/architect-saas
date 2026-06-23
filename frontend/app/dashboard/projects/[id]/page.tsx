@@ -51,6 +51,7 @@ export default function ProjectDetailsPage() {
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [showDocModal, setShowDocModal] = useState(false);
   const [showTeamModal, setShowTeamModal] = useState(false);
+  const [visibleLogsCount, setVisibleLogsCount] = useState(10);
 
   // New Task Form
   const [taskTitle, setTaskTitle] = useState('');
@@ -568,26 +569,41 @@ export default function ProjectDetailsPage() {
                   No activity logs recorded.
                 </div>
               ) : (
-                projectActivities.map((act) => {
-                  const author = allUsersList.find(u => u.id === act.user_id);
-                  return (
-                    <div key={act.id} className="flex gap-4 relative">
-                      <div className="h-4 w-4 rounded-full border-4 border-card bg-primary z-10 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-xs font-bold text-foreground">
-                          {author?.name || 'User'}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
-                          {act.details}
-                        </p>
-                        <span className="text-[9px] font-mono text-muted-foreground/50 mt-2 block flex items-center gap-1">
-                          <Clock size={8} />
-                          {new Date(act.created_at).toLocaleString()}
-                        </span>
+                <>
+                  {projectActivities.slice(0, visibleLogsCount).map((act) => {
+                    const author = allUsersList.find(u => u.id === act.user_id);
+                    return (
+                      <div key={act.id} className="flex gap-4 relative">
+                        <div className="h-4 w-4 rounded-full border-4 border-card bg-primary z-10 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-foreground">
+                            {author?.name || 'User'}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
+                            {act.details}
+                          </p>
+                          <span className="text-[9px] font-mono text-muted-foreground/50 mt-2 block flex items-center gap-1">
+                            <Clock size={8} />
+                            {new Date(act.created_at).toLocaleString()}
+                          </span>
+                        </div>
                       </div>
+                    );
+                  })}
+
+                  {projectActivities.length > visibleLogsCount && (
+                    <div className="pt-4 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleLogsCount(prev => prev + 10)}
+                        className="px-4 py-2 border border-border bg-secondary hover:bg-secondary/80 text-foreground text-xs font-bold rounded-xl transition-all cursor-pointer shadow-sm flex items-center gap-1.5"
+                      >
+                        <ChevronDown size={14} className="text-muted-foreground" />
+                        Load More Activities
+                      </button>
                     </div>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
           </div>

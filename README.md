@@ -261,6 +261,8 @@ Base URL: `http://localhost:5000`
 
 ## Deployment
 
+**Live Demo URL**: [https://architect-saas.vercel.app/](https://architect-saas.vercel.app/)
+
 ### Frontend — Vercel
 
 ```bash
