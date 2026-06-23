@@ -72,9 +72,9 @@ export default function TaskBoardPage() {
   const columns: { id: TaskStatus; label: string; color: string; border: string }[] = [
     { id: 'pending', label: 'Pending Drafts', color: 'bg-secondary text-muted-foreground', border: 'border-border' },
     { id: 'in_progress', label: 'In Progress', color: 'bg-primary/10 text-accent-foreground', border: 'border-primary/20' },
-    { id: 'review', label: 'Under Review', color: 'bg-amber-500/10 text-amber-400', border: 'border-amber-500/20' },
-    { id: 'completed', label: 'Completed', color: 'bg-emerald-500/10 text-emerald-400', border: 'border-emerald-500/20' },
-    { id: 'blocked', label: 'Blocked', color: 'bg-destructive/10 text-destructive', border: 'border-destructive/20' }
+    { id: 'review', label: 'Under Review', color: 'bg-amber-50 text-amber-700', border: 'border-amber-200/60' },
+    { id: 'completed', label: 'Completed', color: 'bg-emerald-50 text-emerald-700', border: 'border-emerald-200/60' },
+    { id: 'blocked', label: 'Blocked', color: 'bg-rose-50 text-rose-700', border: 'border-rose-200/60' }
   ];
 
   const handleCreateTask = (e: React.FormEvent) => {
@@ -273,7 +273,7 @@ export default function TaskBoardPage() {
                           activeDragTaskId === task.id ? 'opacity-40 border-dashed' : ''
                         }`}
                       >
-                        <span className="text-[9px] font-mono font-bold text-teal-600 bg-teal-500/5 px-2 py-0.5 border border-teal-500/10 rounded">
+                        <span className="text-[9px] font-mono font-bold text-teal-700 bg-teal-50 px-2 py-0.5 border border-teal-200/60 rounded">
                           {proj?.name.split(' ')[0]}
                         </span>
                         
@@ -396,11 +396,11 @@ export default function TaskBoardPage() {
                     <td className="py-4 px-5">
                       <span className={`px-2 py-0.5 rounded font-bold text-[10px] border uppercase ${
                         task.status === 'completed'
-                          ? 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15'
+                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
                           : task.status === 'review'
-                          ? 'text-amber-400 bg-amber-400/5 border-amber-400/15'
+                          ? 'text-amber-700 bg-amber-50 border-amber-200/60'
                           : task.status === 'blocked'
-                          ? 'text-rose-400 bg-rose-500/5 border-rose-500/15'
+                          ? 'text-rose-700 bg-rose-50 border-rose-200/60'
                           : 'text-muted-foreground bg-secondary border-border'
                       }`}>
                         {task.status}
@@ -437,7 +437,7 @@ export default function TaskBoardPage() {
               {/* Header */}
               <div className="p-6 border-b border-border flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-teal-600 bg-teal-500/5 px-2.5 py-0.5 border border-teal-500/15 rounded">
+                  <span className="text-[10px] font-mono font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 border border-teal-200/60 rounded">
                     {projects.find(p => p.id === selectedTask.project_id)?.name}
                   </span>
                   <h3 className="text-sm font-bold text-foreground mt-3 leading-relaxed">
@@ -529,7 +529,13 @@ export default function TaskBoardPage() {
                               REV: {attachedVersion?.version_number} // {attachedVersion ? (attachedVersion.file_size / 1024 / 1024).toFixed(1) : '0'} MB
                             </span>
                           </div>
-                          <span className="text-[8px] font-bold uppercase px-1.5 py-0.5 rounded border text-amber-400 bg-amber-500/10 border-amber-500/20">
+                          <span className={`text-[8px] font-bold uppercase px-1.5 py-0.5 rounded border ${
+                            attachedVersion?.status === 'approved'
+                              ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
+                              : attachedVersion?.status === 'rejected'
+                              ? 'text-rose-700 bg-rose-50 border-rose-200/60'
+                              : 'text-amber-700 bg-amber-50 border-amber-200/60'
+                          }`}>
                             {attachedVersion?.status || 'pending'}
                           </span>
                         </div>
@@ -630,7 +636,7 @@ export default function TaskBoardPage() {
                         setSelectedTask(null);
                       }
                     }}
-                    className="px-4 py-2 border border-rose-500/30 bg-rose-500/5 text-rose-400 font-bold rounded-xl hover:bg-rose-500/10 transition-all text-xs cursor-pointer"
+                    className="px-4 py-2 border border-rose-200/60 bg-rose-50 text-rose-700 font-bold rounded-xl hover:bg-rose-100 transition-all text-xs cursor-pointer"
                   >
                     Delete Task
                   </button>

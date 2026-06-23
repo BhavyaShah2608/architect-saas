@@ -62,9 +62,9 @@ export default function ProjectsPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'ongoing': return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-      case 'upcoming': return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
-      case 'completed': return 'text-primary bg-primary/10 border-primary/20';
+      case 'ongoing': return 'text-emerald-700 bg-emerald-50 border-emerald-200/60';
+      case 'upcoming': return 'text-amber-700 bg-amber-50 border-amber-200/60';
+      case 'completed': return 'text-teal-700 bg-teal-50 border-teal-200/60';
       default: return 'text-muted-foreground bg-secondary border-border';
     }
   };

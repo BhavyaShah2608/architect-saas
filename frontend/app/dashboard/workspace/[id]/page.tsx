@@ -911,7 +911,7 @@ export default function DocumentWorkspacePage() {
                       <div className="absolute top-0 bottom-0 w-px bg-primary z-30 pointer-events-none" style={{ left: `${sliderPosition}%` }} />
                       <div
                         onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); setIsDraggingSlider(true); }}
-                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-7 w-7 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg border border-white/10 flex items-center justify-center cursor-ew-resize z-40 select-none"
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-7 w-7 rounded-full bg-primary hover:bg-primary/95 text-primary-foreground shadow-lg border border-primary/20 flex items-center justify-center cursor-ew-resize z-40 select-none"
                         style={{ left: `${sliderPosition}%` }}
                       >
                         <ArrowLeftRight size={11} className="select-none pointer-events-none" />
@@ -1036,12 +1036,12 @@ export default function DocumentWorkspacePage() {
                 onPointerMove={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
                 onPointerUp={(e) => e.stopPropagation()}
-                className="absolute top-8 left-10 z-30 w-36 rounded-xl border border-border font-mono text-[8px] shadow-md bg-card/95 backdrop-blur-md"
+                className="absolute top-8 left-10 z-30 w-44 rounded-2xl border border-border/80 font-sans text-xs shadow-lg bg-card/95 backdrop-blur-md"
               >
-                <div className="flex items-center justify-between px-2.5 py-2 border-b border-border">
-                  <div className="flex items-center gap-1.5 select-none">
-                    <Layers size={9} className="text-primary" />
-                    <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Layers</span>
+                <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border/60">
+                  <div className="flex items-center gap-1.5 select-none font-bold">
+                    <Layers size={13} className="text-primary" />
+                    <span className="text-[10px] font-extrabold text-foreground uppercase tracking-wider">Layers</span>
                   </div>
                   <button
                     type="button"
@@ -1050,12 +1050,12 @@ export default function DocumentWorkspacePage() {
                       setIsLayersPanelOpen(false);
                     }}
                     title="Hide Layers Panel"
-                    className="p-0.5 rounded hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    className="p-1 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-all"
                   >
-                    <EyeOff size={9} />
+                    <EyeOff size={12} />
                   </button>
                 </div>
-                <div className="p-1.5 space-y-px">
+                <div className="p-2 space-y-1">
                   {[
                     { key: 'structural', label: 'Structural', color: 'bg-blue-500' },
                     { key: 'hvac', label: 'HVAC', color: 'bg-emerald-500' },
@@ -1065,14 +1065,17 @@ export default function DocumentWorkspacePage() {
                     <button
                       key={layer.key}
                       onClick={() => setVisibleLayers(prev => ({ ...prev, [layer.key]: !prev[layer.key] }))}
-                      className={`flex items-center justify-between w-full px-2 py-1 rounded-lg transition-colors cursor-pointer ${visibleLayers[layer.key] ? 'text-foreground hover:bg-secondary/60' : 'text-muted-foreground/40 hover:bg-secondary/60'
-                        }`}
+                      className={`flex items-center justify-between w-full px-2.5 py-2 rounded-xl transition-all cursor-pointer border text-xs font-semibold ${
+                        visibleLayers[layer.key]
+                          ? 'text-primary bg-primary/5 border-primary/20 hover:bg-primary/10 shadow-xs'
+                          : 'text-muted-foreground/70 hover:bg-secondary hover:text-foreground border-transparent'
+                      }`}
                     >
-                      <span className="flex items-center gap-1.5 select-none">
-                        <span className={`w-1.5 h-1.5 rounded-full ${visibleLayers[layer.key] ? layer.color : 'bg-muted-foreground/20'}`} />
+                      <span className="flex items-center gap-2 select-none">
+                        <span className={`w-2 h-2 rounded-full ${visibleLayers[layer.key] ? layer.color : 'bg-muted-foreground/20'}`} />
                         {layer.label}
                       </span>
-                      {visibleLayers[layer.key] ? <Eye size={9} /> : <EyeOff size={9} className="opacity-40" />}
+                      {visibleLayers[layer.key] ? <Eye size={12} className="text-primary" /> : <EyeOff size={12} className="opacity-40" />}
                     </button>
                   ))}
                 </div>
@@ -1166,8 +1169,8 @@ export default function DocumentWorkspacePage() {
             >
               <div className="flex-1 min-w-0">
                 <span className={`inline-block text-[9px] uppercase font-bold px-2 py-0.5 rounded border mb-2 ${selectedChangePin.resolved
-                  ? 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15'
-                  : 'text-destructive bg-destructive/5 border-destructive/15'
+                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
+                  : 'text-rose-700 bg-rose-50 border-rose-200/60'
                   }`}>
                   {selectedChangePin.resolved ? 'Resolved' : 'Change requested'}
                 </span>
@@ -1204,13 +1207,19 @@ export default function DocumentWorkspacePage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-foreground">{v.version_number}</span>
-                      <span className={`text-[8px] font-bold uppercase px-1.5 rounded border ${v.status === 'approved' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                      <span className={`text-[8px] font-bold uppercase px-1.5 rounded border ${
+                        v.status === 'approved' 
+                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60' 
+                          : 'text-amber-700 bg-amber-50 border-amber-200/60'
                         }`}>{v.status}</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">{v.changelog}</p>
                     <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 ${aiStatuses[v.id] === 'complete' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                        : aiStatuses[v.id] === 'unavailable' ? 'text-muted-foreground/40 bg-secondary border-border'
+                      <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 ${
+                        aiStatuses[v.id] === 'complete' 
+                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
+                          : aiStatuses[v.id] === 'unavailable' 
+                          ? 'text-muted-foreground/40 bg-secondary border-border'
                           : 'text-primary bg-primary/10 border-primary/20 animate-pulse'
                         }`}>
                         {aiStatuses[v.id] === 'complete' && <Check size={7} />}
@@ -1298,14 +1307,14 @@ export default function DocumentWorkspacePage() {
             <div className="rounded-2xl border border-border bg-card overflow-hidden">
               <div className="px-4 py-3 border-b border-border bg-secondary/30 flex items-center justify-between">
                 <h3 className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground font-mono">Sign-Off Panel</h3>
-                <span className="text-[8px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded animate-pulse font-mono">
+                <span className="text-[8px] font-bold text-amber-700 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded animate-pulse font-mono">
                   AWAITING
                 </span>
               </div>
 
               <div className="p-4 space-y-4">
                 {!isValidatedBySenior && (
-                  <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/5 border border-amber-500/15 text-amber-400">
+                  <div className="flex items-start gap-2 p-3 rounded-xl text-amber-700 bg-amber-50 border border-amber-200/60">
                     <AlertCircle size={13} className="flex-shrink-0 mt-0.5" />
                     <p className="text-[10px] leading-relaxed">A Senior must submit an approved review first.</p>
                   </div>
@@ -1385,12 +1394,12 @@ export default function DocumentWorkspacePage() {
 
           {/* Approved / Locked State */}
           {doc.status === 'approved' && (
-            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-400">
+            <div className="rounded-2xl border border-emerald-200/60 bg-emerald-50 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-emerald-700">
                 <ShieldCheck size={16} />
                 <span className="text-[10px] font-bold uppercase tracking-widest font-mono">Version Locked</span>
               </div>
-              <p className="text-[11px] text-emerald-400/70 leading-relaxed">
+              <p className="text-[11px] text-emerald-700/85 leading-relaxed">
                 Formally approved and locked. Revision logs and task notifications distributed.
               </p>
               {(currentRole === 'principal' || currentRole === 'admin') && (
@@ -1548,8 +1557,8 @@ export default function DocumentWorkspacePage() {
                     <Sparkles size={15} className="text-primary animate-pulse-slow" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-foreground font-mono uppercase tracking-widest">AI Analysis</h3>
-                    <p className="text-xs text-muted-foreground">{activeVersion?.version_number}</p>
+                    <h3 className="text-base font-bold text-foreground font-mono uppercase tracking-widest">AI Analysis</h3>
+                    <p className="text-sm text-muted-foreground">{activeVersion?.version_number}</p>
                   </div>
                 </div>
                 <button onClick={() => setIsAiPanelOpen(false)}
@@ -1561,7 +1570,7 @@ export default function DocumentWorkspacePage() {
               <div className="flex-1 overflow-y-auto p-5 space-y-6">
                 {/* Elements */}
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground font-mono">Detected Elements</h4>
+                  <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-mono">Detected Elements</h4>
                   {elementsLoading ? (
                     <div className="space-y-2">
                       {[3, 2, 4].map((w, i) => (
@@ -1572,8 +1581,8 @@ export default function DocumentWorkspacePage() {
                     <div className="flex flex-col items-center gap-3 py-10 border border-primary/20 rounded-xl bg-primary/5">
                       <Sparkles size={24} className="text-primary animate-pulse" />
                       <div className="text-center space-y-1">
-                        <p className="text-sm font-bold text-foreground">AI is analyzing drawing...</p>
-                        <p className="text-xs text-muted-foreground mt-1">Extracting structural layouts and coordinates</p>
+                        <p className="text-base font-bold text-foreground">AI is analyzing drawing...</p>
+                        <p className="text-sm text-muted-foreground mt-1">Extracting structural layouts and coordinates</p>
                       </div>
                       <div className="w-2/3 h-1 bg-secondary rounded-full overflow-hidden">
                         <motion.div 
@@ -1587,9 +1596,9 @@ export default function DocumentWorkspacePage() {
                   ) : drawingElements.length === 0 ? (
                     <div className="flex flex-col items-center gap-3 py-8 border border-border/40 rounded-xl bg-secondary/10">
                       <HelpCircle size={22} className="text-muted-foreground/30" />
-                      <p className="text-xs text-muted-foreground/50">No elements detected yet.</p>
+                      <p className="text-sm text-muted-foreground/50">No elements detected yet.</p>
                       <button onClick={() => activeVersion && triggerAiAnalysis(activeVersion.id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold cursor-pointer transition-colors">
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary text-sm font-semibold cursor-pointer transition-colors">
                         <Sparkles size={12} /> Analyze Now
                       </button>
                     </div>
@@ -1598,16 +1607,16 @@ export default function DocumentWorkspacePage() {
                       <div className="flex flex-wrap gap-1.5">
                         {Object.entries(drawingElements.reduce((acc, el) => { acc[el.element_type] = (acc[el.element_type] || 0) + 1; return acc; }, {} as Record<string, number>))
                           .map(([type, count]) => (
-                            <span key={type} className="text-[10px] font-mono font-bold bg-secondary border border-border/60 px-2 py-0.5 rounded text-muted-foreground uppercase">
+                            <span key={type} className="text-xs font-mono font-bold bg-secondary border border-border/60 px-2 py-0.5 rounded text-muted-foreground uppercase">
                               {type.replace('_', ' ')} ({count as number})
                             </span>
                           ))}
                       </div>
                       <div className="max-h-40 overflow-y-auto space-y-1 border border-border/40 rounded-xl p-2.5 bg-secondary/10">
                         {drawingElements.map((el) => (
-                          <div key={el.id} className="flex justify-between items-center text-xs text-muted-foreground">
+                          <div key={el.id} className="flex justify-between items-center text-sm text-muted-foreground">
                             <span className="truncate pr-4">· {el.label}</span>
-                            <span className="font-mono text-primary font-bold flex-shrink-0 text-xs">{(el.confidence_score * 100).toFixed(0)}%</span>
+                            <span className="font-mono text-primary font-bold flex-shrink-0 text-sm">{(el.confidence_score * 100).toFixed(0)}%</span>
                           </div>
                         ))}
                       </div>
@@ -1617,45 +1626,45 @@ export default function DocumentWorkspacePage() {
 
                 {/* Diff Log */}
                 <div className="space-y-3 pt-4 border-t border-border">
-                  <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground font-mono">Version Delta</h4>
+                  <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-mono">Version Delta</h4>
                   {diffLoading ? (
                     <div className="h-20 bg-secondary/40 rounded-xl animate-pulse" />
                   ) : aiStatuses[activeVersion?.id || ''] === 'processing' ? (
                     <div className="h-20 border border-border/40 rounded-xl flex items-center justify-center bg-secondary/5">
-                      <p className="text-xs text-muted-foreground font-mono animate-pulse">Calculating deltas...</p>
+                      <p className="text-sm text-muted-foreground font-mono animate-pulse">Calculating deltas...</p>
                     </div>
                   ) : !diffLog ? (
-                    <p className="text-muted-foreground/40 text-xs text-center py-4">No diff generated.</p>
+                    <p className="text-muted-foreground/40 text-sm text-center py-4">No diff generated.</p>
                   ) : (
-                    <div className="space-y-3 text-xs">
+                    <div className="space-y-3 text-sm">
                       {diffLog.elements_added?.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/50 px-2 py-0.5 rounded inline-block font-mono">Added</span>
+                          <span className="text-xs uppercase font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/50 px-2 py-0.5 rounded inline-block font-mono">Added</span>
                           <div className="pl-1 space-y-0.5">
-                            {diffLog.elements_added.map((item: string, i: number) => <div key={i} className="text-xs text-muted-foreground font-medium">· {item}</div>)}
+                            {diffLog.elements_added.map((item: string, i: number) => <div key={i} className="text-sm text-muted-foreground font-medium">· {item}</div>)}
                           </div>
                         </div>
                       )}
                       {diffLog.elements_removed?.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-destructive bg-destructive/5 border border-destructive/15 px-2 py-0.5 rounded inline-block font-mono">Removed</span>
+                          <span className="text-xs uppercase font-bold text-destructive bg-destructive/5 border border-destructive/15 px-2 py-0.5 rounded inline-block font-mono">Removed</span>
                           <div className="pl-1 space-y-0.5">
-                            {diffLog.elements_removed.map((item: string, i: number) => <div key={i} className="text-xs text-muted-foreground font-medium">· {item}</div>)}
+                            {diffLog.elements_removed.map((item: string, i: number) => <div key={i} className="text-sm text-muted-foreground font-medium">· {item}</div>)}
                           </div>
                         </div>
                       )}
                       {diffLog.elements_modified?.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[10px] uppercase font-bold text-amber-700 bg-amber-50 border border-amber-200/50 px-2 py-0.5 rounded inline-block font-mono">Modified</span>
+                          <span className="text-xs uppercase font-bold text-amber-700 bg-amber-50 border border-amber-200/50 px-2 py-0.5 rounded inline-block font-mono">Modified</span>
                           <div className="pl-1 space-y-0.5">
-                            {diffLog.elements_modified.map((item: string, i: number) => <div key={i} className="text-xs text-muted-foreground font-medium">· {item}</div>)}
+                            {diffLog.elements_modified.map((item: string, i: number) => <div key={i} className="text-sm text-muted-foreground font-medium">· {item}</div>)}
                           </div>
                         </div>
                       )}
                       {diffLog.parsed_summary && (
                         <div className="pt-2 border-t border-border">
-                          <p className="text-xs font-bold text-muted-foreground/60 uppercase font-mono mb-1">Summary</p>
-                          <p className="text-xs text-muted-foreground leading-relaxed">{diffLog.parsed_summary}</p>
+                          <p className="text-sm font-bold text-muted-foreground/60 uppercase font-mono mb-1">Summary</p>
+                          <p className="text-sm text-muted-foreground leading-relaxed">{diffLog.parsed_summary}</p>
                         </div>
                       )}
                     </div>
@@ -1665,8 +1674,8 @@ export default function DocumentWorkspacePage() {
                 {/* Affected Tasks */}
                 <div className="space-y-3 pt-4 border-t border-border">
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground font-mono">Possibly Affected Tasks</h4>
-                    <span className="text-[10px] text-muted-foreground/40 font-mono">AI suggestions — not confirmed</span>
+                    <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground font-mono">Possibly Affected Tasks</h4>
+                    <span className="text-xs text-muted-foreground/40 font-mono">AI suggestions — not confirmed</span>
                   </div>
                   {diffLoading ? (
                     <div className="space-y-2">
@@ -1674,7 +1683,7 @@ export default function DocumentWorkspacePage() {
                       <div className="h-12 bg-secondary/40 rounded-xl animate-pulse" />
                     </div>
                   ) : !diffLog?.suggested_affected_tasks?.length ? (
-                    <p className="text-muted-foreground/40 text-xs text-center py-4">No affected tasks identified.</p>
+                    <p className="text-muted-foreground/40 text-sm text-center py-4">No affected tasks identified.</p>
                   ) : (
                     <div className="space-y-2 max-h-44 overflow-y-auto">
                       {diffLog.suggested_affected_tasks.map((task: any, idx: number) => {
@@ -1682,12 +1691,12 @@ export default function DocumentWorkspacePage() {
                         return (
                           <div key={idx} className="p-3 rounded-xl border border-border/40 bg-secondary/20 hover:bg-secondary/30 transition-colors space-y-1">
                             <div className="flex justify-between items-start gap-2">
-                              <p className="text-xs font-semibold text-foreground truncate flex-1">{resolvedTask?.title || `Task ${task.task_id.slice(0, 8)}`}</p>
-                              <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded flex-shrink-0">
+                              <p className="text-sm font-semibold text-foreground truncate flex-1">{resolvedTask?.title || `Task ${task.task_id.slice(0, 8)}`}</p>
+                              <span className="text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded flex-shrink-0">
                                 {(task.confidence * 100).toFixed(0)}%
                               </span>
                             </div>
-                            <p className="text-xs text-muted-foreground leading-tight">{task.reason}</p>
+                            <p className="text-sm text-muted-foreground leading-tight">{task.reason}</p>
                           </div>
                         );
                       })}

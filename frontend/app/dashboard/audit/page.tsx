@@ -64,7 +64,10 @@ export default function AuditTrailPage() {
           onChange={(value) => { setFilterAction(value); setVisibleCount(5); }}
           options={[
             { value: 'all', label: 'All Actions' },
-            ...uniqueActions.map(act => ({ value: act, label: act }))
+            ...uniqueActions.map(act => ({ 
+              value: act, 
+              label: act.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) 
+            }))
           ]}
           className="w-full sm:w-48"
         />

@@ -109,10 +109,10 @@ export default function SettingsPage() {
                           onChange={(value) => handleRoleChange(user.id, value as any)}
                           disabled={updatingUserId === user.id}
                           options={[
-                            { value: 'admin', label: 'ADMIN' },
-                            { value: 'principal', label: 'PRINCIPAL' },
-                            { value: 'senior', label: 'SENIOR' },
-                            { value: 'junior', label: 'JUNIOR' },
+                            { value: 'admin', label: 'Admin' },
+                            { value: 'principal', label: 'Principal' },
+                            { value: 'senior', label: 'Senior Lead' },
+                            { value: 'junior', label: 'Junior Architect' },
                           ]}
                           className="w-36"
                         />
@@ -125,7 +125,7 @@ export default function SettingsPage() {
                           Saving
                         </span>
                       ) : successUserId === user.id ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400 font-bold uppercase bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 animate-pulse">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-sans text-emerald-700 font-bold uppercase bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 animate-pulse">
                           <Check size={10} />
                           Saved
                         </span>
@@ -140,9 +140,9 @@ export default function SettingsPage() {
           </div>
         </div>
       ) : (
-        <div className="p-6 rounded-2xl border border-border bg-secondary/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl border border-border bg-secondary/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <div className="h-8 w-8 rounded-lg bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-700">
               <ShieldAlert size={16} />
             </div>
             <div>
@@ -212,7 +212,7 @@ export default function SettingsPage() {
                 <span className="block text-[9px] uppercase text-muted-foreground font-mono">Tasks Count</span>
                 <span className="block mt-0.5 font-bold text-foreground">{db.tasks.length}</span>
               </div>
-              <Database size={16} className="text-emerald-400" />
+              <Database size={16} className="text-emerald-600" />
             </div>
 
             <div className="p-3 bg-secondary border border-border rounded-xl flex items-center justify-between">

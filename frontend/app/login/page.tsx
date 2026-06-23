@@ -54,28 +54,28 @@ export default function LoginPage() {
       title: 'Principal',
       description: 'Creates projects, defines roster & has final sign-off.',
       icon: Award,
-      color: 'border-amber-200 text-amber-800 bg-amber-50 hover:bg-amber-100 hover:border-amber-400/50',
+      color: 'border-amber-200/60 text-amber-700 bg-amber-50 hover:bg-amber-100 hover:border-amber-400/40',
     },
     {
       role: 'senior',
       title: 'Senior Lead',
       description: 'Supervises, reviews blueprints & proposes revisions.',
       icon: Shield,
-      color: 'border-teal-200 text-teal-800 bg-teal-50 hover:bg-teal-100 hover:border-teal-400/50',
+      color: 'border-teal-200/60 text-teal-700 bg-teal-50 hover:bg-teal-100 hover:border-teal-400/40',
     },
     {
       role: 'junior',
       title: 'Junior',
       description: 'Drafts deliverables, updates tasks & tracks markups.',
       icon: Hammer,
-      color: 'border-emerald-200 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-400/50',
+      color: 'border-emerald-200/60 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-400/40',
     },
     {
       role: 'admin',
       title: 'System Admin',
       description: 'Superuser dashboard, append-only logs & audits.',
       icon: Wrench,
-      color: 'border-slate-200 text-slate-800 bg-slate-50 hover:bg-slate-100 hover:border-slate-400/50',
+      color: 'border-border/60 text-muted-foreground bg-secondary/60 hover:bg-secondary/80',
     }
   ];
 
@@ -116,11 +116,11 @@ export default function LoginPage() {
           </div>
 
           <div className="flex items-center justify-center gap-2.5 mb-2.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 shadow-lg shadow-teal-500/20 border border-teal-400/20">
-              <span className="text-lg font-black text-white font-mono">S</span>
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-teal-700 shadow-lg shadow-teal-500/20 border border-teal-400/20">
+              <span className="text-lg font-black text-white font-sans">A</span>
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-mono uppercase">
-              SAAS <span className="font-light text-muted-foreground/60">ERP</span>
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-sans uppercase">
+              ARCHITECT <span className="font-light text-primary">SaaS</span>
             </h1>
           </div>
           <p className="text-muted-foreground text-xs mt-1 max-w-sm mx-auto font-medium leading-relaxed">
@@ -230,7 +230,7 @@ export default function LoginPage() {
                 <span className="text-[10px] font-semibold font-mono text-muted-foreground">INITIALIZING DATABASE...</span>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 {rolesInfo.map((roleInfo) => {
                   const Icon = roleInfo.icon;
                   const matchedUser = allUsers.find((u) => u.role === roleInfo.role);
@@ -242,18 +242,18 @@ export default function LoginPage() {
                       key={roleInfo.role}
                       type="button"
                       onClick={() => handleSandboxLogin(matchedUser.id)}
-                      className={`flex flex-col items-start p-3.5 rounded-2xl border text-left transition-all hover:scale-[1.02] active:scale-[0.97] hover:shadow-lg hover:shadow-slate-200/50 cursor-pointer backdrop-blur-sm ${roleInfo.color}`}
+                      className={`flex flex-col items-start p-2.5 rounded-2xl border text-left transition-all hover:scale-[1.02] active:scale-[0.97] hover:shadow-lg hover:shadow-slate-200/50 cursor-pointer backdrop-blur-sm ${roleInfo.color}`}
                     >
-                      <div className="flex items-center justify-between w-full mb-1">
-                        <span className="text-xs font-extrabold font-sans">
+                      <div className="flex items-center justify-between w-full mb-0.5">
+                        <span className="text-[10px] font-extrabold font-sans">
                           {roleInfo.title}
                         </span>
-                        <Icon size={14} />
+                        <Icon size={12} />
                       </div>
-                      <p className="text-[10px] font-bold text-foreground mb-1 leading-tight">
+                      <p className="text-[9px] font-bold text-foreground mb-0.5 leading-tight">
                         {matchedUser.name}
                       </p>
-                      <p className="text-[9px] text-muted-foreground line-clamp-1">
+                      <p className="text-[8px] text-muted-foreground line-clamp-1">
                         {matchedUser.email}
                       </p>
                     </button>

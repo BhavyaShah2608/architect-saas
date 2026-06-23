@@ -9,6 +9,7 @@ import {
   Clock, ArrowUpRight, CheckCircle2, Search, ChevronRight
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import CustomSelect from '../../components/CustomSelect';
 
 export default function JuniorDashboard() {
   const { currentUser } = useAuthStore();
@@ -239,23 +240,18 @@ export default function JuniorDashboard() {
                         </div>
 
                         {/* Status select */}
-                        <select
+                        <CustomSelect
                           value={task.status}
-                          onChange={(e) => handleStatusChange(task.id, e.target.value)}
-                          className={`text-[10px] font-bold rounded-lg px-2.5 py-1 cursor-pointer outline-none border-none text-white appearance-none text-center ${task.status === 'in_progress' ? 'bg-[#0f766e]' :
-                              task.status === 'pending' ? 'bg-[#a25a48]' :
-                                task.status === 'blocked' ? 'bg-destructive' :
-                                  task.status === 'completed' ? 'bg-primary' :
-                                    task.status === 'review' ? 'bg-[#475569]' :
-                                      'bg-secondary'
-                            }`}
-                        >
-                          <option value="pending" className="bg-card text-foreground">Pending</option>
-                          <option value="in_progress" className="bg-card text-foreground">In Progress</option>
-                          <option value="review" className="bg-card text-foreground">Submit for Review</option>
-                          <option value="completed" className="bg-card text-foreground">Completed</option>
-                          <option value="blocked" className="bg-card text-foreground">Blocked</option>
-                        </select>
+                          onChange={(value) => handleStatusChange(task.id, value)}
+                          variant="badge"
+                          options={[
+                            { value: 'pending', label: 'Pending' },
+                            { value: 'in_progress', label: 'In Progress' },
+                            { value: 'review', label: 'Submit for Review' },
+                            { value: 'completed', label: 'Completed' },
+                            { value: 'blocked', label: 'Blocked' }
+                          ]}
+                        />
                       </div>
                     </div>
 
@@ -273,7 +269,7 @@ export default function JuniorDashboard() {
                     {/* Bottom Row */}
                     <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground/60 mt-1">
                       <span>Due: {formatDate(task.due_date)}</span>
-                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border ${task.status === 'completed' ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border ${task.status === 'completed' ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
                           : task.status === 'blocked' ? 'text-destructive bg-destructive/10 border-destructive/20'
                             : 'text-muted-foreground bg-secondary border-border'
                         }`}>
@@ -352,17 +348,15 @@ export default function JuniorDashboard() {
                 <label className="block text-[9px] text-muted-foreground uppercase tracking-widest font-mono mb-1.5">
                   Select Project
                 </label>
-                <select
-                  required
+                <CustomSelect
                   value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full bg-secondary border border-border rounded-xl px-3.5 py-2.5 text-xs focus:ring-1 focus:ring-primary focus:outline-none cursor-pointer text-foreground"
-                >
-                  <option value="" className="bg-card text-foreground">-- Select Project --</option>
-                  {myProjects.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-card text-foreground">{p.name}</option>
-                  ))}
-                </select>
+                  onChange={(value) => setProjectId(value)}
+                  options={[
+                    { value: '', label: '-- Select Project --' },
+                    ...myProjects.map((p) => ({ value: p.id, label: p.name }))
+                  ]}
+                  className="w-full"
+                />
               </div>
 
               {/* Drawing File Name */}
@@ -410,8 +404,8 @@ export default function JuniorDashboard() {
 
               {/* Success state */}
               {uploadSuccess && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-emerald-400">
-                  <CheckCircle2 size={14} />
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200/50 text-emerald-700">
+                  <CheckCircle2 size={14} className="text-emerald-600" />
                   <span className="text-xs font-semibold">Drawing submitted successfully!</span>
                 </div>
               )}

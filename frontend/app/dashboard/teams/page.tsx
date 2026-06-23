@@ -31,9 +31,9 @@ export default function TeamsPage() {
 
   const getRoleColor = (role: string) => {
     switch (role) {
-      case 'principal': return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
-      case 'senior': return 'text-primary bg-primary/10 border-primary/20';
-      case 'junior': return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+      case 'principal': return 'text-amber-700 bg-amber-50 border-amber-200/60';
+      case 'senior': return 'text-teal-700 bg-teal-50 border-teal-200/60';
+      case 'junior': return 'text-emerald-700 bg-emerald-50 border-emerald-200/60';
       default: return 'text-muted-foreground bg-secondary border-border';
     }
   };
@@ -44,16 +44,16 @@ export default function TeamsPage() {
     const taskCount = userTasks.length;
 
     let rating: 'Underloaded' | 'Balanced' | 'Overloaded' = 'Balanced';
-    let color = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+    let color = 'bg-emerald-50 text-emerald-700 border-emerald-200/60';
     if (taskCount === 0) {
       rating = 'Underloaded';
       color = 'bg-secondary text-muted-foreground border-border';
     } else if (taskCount >= 3) {
       rating = 'Overloaded';
-      color = 'bg-destructive/10 text-destructive border-destructive/20';
+      color = 'text-rose-700 bg-rose-50 border-rose-200/60';
     } else {
       rating = 'Balanced';
-      color = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+      color = 'bg-emerald-50 text-emerald-700 border-emerald-200/60';
     }
 
     return { taskCount, rating, color };

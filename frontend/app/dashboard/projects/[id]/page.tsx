@@ -178,18 +178,18 @@ export default function ProjectDetailsPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'ongoing': return 'text-emerald-600 bg-emerald-500/5 border-emerald-500/15';
-      case 'upcoming': return 'text-amber-600 bg-amber-500/5 border-amber-500/15';
-      case 'completed': return 'text-teal-600 bg-teal-500/5 border-teal-500/15';
+      case 'ongoing': return 'text-emerald-700 bg-emerald-50 border-emerald-200/60';
+      case 'upcoming': return 'text-amber-700 bg-amber-50 border-amber-200/60';
+      case 'completed': return 'text-teal-700 bg-teal-50 border-teal-200/60';
       default: return 'text-muted-foreground bg-secondary border-border';
     }
   };
 
   const getDocStatusColor = (status: string) => {
     switch (status) {
-      case 'approved': return 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15';
-      case 'changes_proposed': return 'text-rose-400 bg-rose-500/5 border-rose-500/15';
-      default: return 'text-amber-400 bg-amber-400/5 border-amber-400/15';
+      case 'approved': return 'text-emerald-700 bg-emerald-50 border-emerald-200/60';
+      case 'changes_proposed': return 'text-rose-700 bg-rose-50 border-rose-200/60';
+      default: return 'text-amber-700 bg-amber-50 border-amber-200/60';
     }
   };
 
@@ -472,11 +472,11 @@ export default function ProjectDetailsPage() {
                         <td className="py-4 px-5">
                           <span className={`px-2 py-0.5 rounded font-bold text-[10px] border uppercase ${
                             task.status === 'completed'
-                              ? 'text-emerald-400 bg-emerald-500/5 border-emerald-500/15'
+                              ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60'
                               : task.status === 'review'
-                              ? 'text-amber-400 bg-amber-400/5 border-amber-400/15'
+                              ? 'text-amber-700 bg-amber-50 border-amber-200/60'
                               : task.status === 'blocked'
-                              ? 'text-rose-400 bg-rose-500/5 border-rose-500/15'
+                              ? 'text-rose-700 bg-rose-50 border-rose-200/60'
                               : 'text-muted-foreground bg-secondary border-border'
                           }`}>
                             {task.status}
